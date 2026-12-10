@@ -95,8 +95,9 @@ button,input,select{font:inherit;color:inherit}
 main.wrap{padding-top:14px;padding-bottom:80px}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .lab{font-size:14px;color:var(--mute);font-weight:500}
-input,select{background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px;min-height:44px}
-input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+input,select,textarea{background:var(--card);border:1.5px solid transparent;border-radius:12px;padding:10px 12px;font-size:16px;min-height:44px;transition:background-color .15s,border-color .15s}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ink);background:var(--bg)}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .btn{border:0;border-radius:10px;padding:10px 8px;min-height:44px;font-weight:600;cursor:pointer;background:none;color:var(--ink)}
 .btn.main{background:var(--ink);color:var(--bg);padding:10px 18px}
 .btn.ghost{background:none;color:var(--mute)}
@@ -116,19 +117,23 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .exline .sum{flex:1 1 auto;min-width:0;margin-left:auto;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 15px var(--sys);color:var(--mute)}
 .hint{font-size:14px;color:var(--mute);margin:2px 0 8px}
 .set{display:grid;grid-template-columns:20px minmax(0,1.35fr) minmax(0,1fr) 44px;gap:6px;align-items:center;padding:4px 0;background:var(--bg)}
-.set .n{font-weight:600;color:var(--mute);display:flex;flex-direction:column;align-items:center;line-height:1.1}
+.set .n{font-size:14px;font-weight:500;color:var(--mute);display:flex;flex-direction:column;align-items:center;line-height:1.1}
 .heads{display:grid;grid-template-columns:20px minmax(0,1.35fr) minmax(0,1fr) 44px;gap:6px;font-size:13px;color:var(--mute);margin-top:6px}
 .heads span{text-align:center}
 .sets{display:grid;gap:4px;margin-top:4px}
-.step{display:grid;grid-template-columns:30px minmax(0,1fr) 30px;border:1.5px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg)}
-.step:focus-within{border-color:var(--ink)}
+.step{display:grid;grid-template-columns:30px minmax(0,1fr) 30px;border:1.5px solid transparent;border-radius:12px;overflow:hidden;background:var(--card);transition:background-color .15s,border-color .15s}
+.step:focus-within{border-color:var(--ink);background:var(--bg)}
 .step button{border:0;background:none;min-height:44px;padding:0;font-size:22px;line-height:1;color:var(--mute);cursor:pointer;touch-action:manipulation}
 .step button:active{background:var(--line)}
-.step input{border:0;border-radius:0;background:none;min-height:44px;padding:0 2px;width:100%;text-align:center;font:700 18px var(--sys);font-variant-numeric:tabular-nums}
+.step input,.step input:focus{border:0;border-radius:0;background:none;min-height:44px;padding:0 2px;width:100%;text-align:center;font:700 18px var(--sys);font-variant-numeric:tabular-nums}
 .step input:focus-visible{outline:none}
-.ck{min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--mute);font-size:20px;font-weight:700;cursor:pointer;touch-action:manipulation}
-.set.done .ck{background:var(--ink);border-color:var(--ink);color:var(--bg)}
-.set.done .step{border-color:var(--line)}
+.ck{display:grid;place-items:center;width:44px;min-height:44px;padding:0;border:0;background:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.ck i{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;border:1.6px solid color-mix(in srgb,var(--ink) 45%,transparent);color:transparent;transition:background-color .15s,border-color .15s,color .15s}
+.ck svg{width:15px;height:15px}
+.set.done .ck i{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.ck.pop i{animation:ckpop .4s cubic-bezier(.3,1.6,.5,1)}
+@keyframes ckpop{from{transform:scale(.7)}to{transform:scale(1)}}
+.set.done .step{background:none;border-color:transparent}
 .set.done .step input,.set.done .step button,.set.done .n{color:var(--mute)}
 .set.done .step input{font-weight:600}
 .prt{margin-top:2px;padding:1px 2px;border-radius:4px;background:var(--ink);color:var(--bg);font:800 9px/1.2 var(--sys);letter-spacing:.04em}
@@ -157,7 +162,7 @@ main.wrap{padding-bottom:calc(max(6px,env(safe-area-inset-bottom) - 8px) + 90px)
 .toast b{color:inherit;text-decoration:underline}
 .empty{color:var(--mute);padding:18px 0}
 #rBody:not([hidden])+#logArea{margin-top:0}
-.note{width:100%;margin-top:10px;min-height:76px;resize:vertical;background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;font:16px/1.45 var(--sys);color:inherit}
+.note{width:100%;margin-top:10px;min-height:76px;resize:vertical;padding:10px 12px;font:16px/1.45 var(--sys);color:inherit}
 .note:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .prevnote{font-size:14px;color:var(--mute);font-style:italic;margin:-4px 0 8px}
 </style>
@@ -218,12 +223,15 @@ main.wrap{padding-bottom:calc(max(6px,env(safe-area-inset-bottom) - 8px) + 90px)
 .ex.big .step{grid-template-columns:34px minmax(0,1fr) 34px}
 .ex.big .step button,.ex.big .step input{min-height:54px}
 .ex.big .step input{font-size:20px;font-weight:700}
-.ex.big .ck{min-height:52px;font-size:22px}
+.ex.big .ck{width:52px;min-height:54px}
+.ex.big .ck i{width:34px;height:34px}
+.ex.big .ck svg{width:17px;height:17px}
 .fnav{display:grid;grid-template-columns:1fr 1.5fr;gap:10px;margin-top:20px}
 .fnav.one{grid-template-columns:1fr}
 .fnav .btn{min-height:52px;font-size:17px}
 .fnav .btn:disabled{opacity:.4;cursor:default}
 .dots{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;width:max-content;max-width:100%;margin:12px auto 0;padding:0 6px;border-radius:999px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:background-color .2s ease,transform .3s cubic-bezier(.3,1.5,.5,1)}
+.dots[hidden]{display:none}
 .dots.scrub{background:color-mix(in srgb,var(--ink) 9%,transparent);transform:scale(1.12)}
 .dot{height:34px;padding:0 4.5px;border:0;background:none;display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .dot i{display:block;width:7px;height:7px;border-radius:4px;background:var(--ink);opacity:.22;transition:width .42s cubic-bezier(.3,1.6,.45,1),opacity .2s ease}
@@ -525,12 +533,13 @@ function summary(e){
   const same=v.every(s=>+s.w===+v[0].w&&+s.r===+v[0].r);
   return same?`${v.length} × ${+v[0].r} @ ${show(+v[0].w)} ${units}`:v.map(s=>show(+s.w)+'×'+(+s.r)).join(', ');
 }
+function ckPop(b,on){b.classList.remove('pop');if(on){void b.offsetWidth;b.classList.add('pop')}}
 function setRow(s,i,j,bests){
   const pr=isPR(s,bests),dn=!!s.d;
   return `<div class="sw"><button class="swdel" data-act="rmSet" data-i="${i}" data-j="${j}" aria-label="Delete set ${j+1}"><i><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></i></button><div class="set swf${dn?' done':''}" data-i="${i}" data-j="${j}"><span class="n">${j+1}${pr?'<span class="prt">PR</span>':''}</span>
     <div class="step"><button data-act="stp" data-f="w" data-dir="-1" data-i="${i}" data-j="${j}" aria-label="Set ${j+1} weight down">−</button><input inputmode="decimal" data-f="w" data-i="${i}" data-j="${j}" value="${esc(s.w)}" aria-label="Set ${j+1} weight"><button data-act="stp" data-f="w" data-dir="1" data-i="${i}" data-j="${j}" aria-label="Set ${j+1} weight up">+</button></div>
     <div class="step"><button data-act="stp" data-f="r" data-dir="-1" data-i="${i}" data-j="${j}" aria-label="Set ${j+1} reps down">−</button><input inputmode="numeric" data-f="r" data-i="${i}" data-j="${j}" value="${esc(s.r)}" aria-label="Set ${j+1} reps"><button data-act="stp" data-f="r" data-dir="1" data-i="${i}" data-j="${j}" aria-label="Set ${j+1} reps up">+</button></div>
-    <button class="ck" data-act="ck" data-i="${i}" data-j="${j}" aria-pressed="${dn}" aria-label="Set ${j+1} done">✓</button></div></div>`;
+    <button class="ck" data-act="ck" data-i="${i}" data-j="${j}" aria-pressed="${dn}" aria-label="Set ${j+1} done"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i></button></div></div>`;
 }
 function priorBests(name){
   const k=name.toLowerCase();let e=0,has=false;
@@ -1015,8 +1024,8 @@ document.addEventListener('click',e=>{
   else if(a==='stp'){const s=draft.ex[i]&&draft.ex[i].sets[+b.dataset.j];if(!s)return;const f=b.dataset.f,st=f==='w'?(units==='kg'?2.5:5):1;
     let v=Math.max(0,(parseFloat(s[f])||0)+st*(+b.dataset.dir));s[f]=String(f==='w'?show(v):Math.round(v));
     const inp=document.querySelector(`input[data-f="${f}"][data-i="${i}"][data-j="${b.dataset.j}"]`);if(inp)inp.value=s[f];saveDraft();refreshPR(i)}
-  else if(a==='ck'&&focusOn()){const e=draft.ex[i],s=e&&e.sets[+b.dataset.j];if(!s)return;s.d=!s.d;saveDraft();
-    b.closest('.set').classList.toggle('done',s.d);b.setAttribute('aria-pressed',String(s.d));$('#dots').innerHTML=dotsHTML();
+  else if(a==='ck'&&focusOn()){const e=draft.ex[i],s=e&&e.sets[+b.dataset.j];if(!s)return;s.d=!s.d;saveDraft();ckPop(b,s.d);
+    b.closest('.set').classList.toggle('done',s.d);b.setAttribute('aria-pressed',String(s.d));syncDots();
     if(s.d){haptic();if(exDone(e)){clearTimeout(advT);const p=draft.pos;advT=setTimeout(()=>{if(focusOn()&&draft.pos===p&&draft.ex[p]===e&&exDone(e))goPos(p+1)},500)}}}
   else if(a==='fNext')goPos(draft.pos+1);
   else if(a==='fBack')goPos(draft.pos-1);
@@ -1026,7 +1035,7 @@ document.addEventListener('click',e=>{
   else if(a==='ck'){const e=draft.ex[i],s=e&&e.sets[+b.dataset.j];if(!s)return;s.d=!s.d;if(s.d)haptic();
     if(s.d&&e.sets.every(x=>x.d)){e.reopen=false;e.tools=false;saveDraft();
       renderLog();return}
-    saveDraft();const row=b.closest('.set');row.classList.toggle('done',s.d);b.setAttribute('aria-pressed',String(s.d));}
+    saveDraft();const row=b.closest('.set');row.classList.toggle('done',s.d);b.setAttribute('aria-pressed',String(s.d));ckPop(b,s.d)}
   else if(a==='exOpen'){draft.ex[i].reopen=true;saveDraft();renderLog();const h=document.querySelector(`.exhead[data-i="${i}"]`);if(h)h.focus()}
   else if(a==='exTools'){draft.ex[i].tools=!draft.ex[i].tools;saveDraft();renderLog();const h=document.querySelector(`.exhead[data-i="${i}"]`);if(h)h.focus()}
   else if(a==='delNow'){store&&store.del(b.dataset.id).then(()=>toast('Workout deleted.')).catch(()=>toast('Couldn’t delete — try again.'))}
