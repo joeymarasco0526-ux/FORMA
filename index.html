@@ -167,6 +167,7 @@ main.wrap{padding-bottom:calc(max(6px,env(safe-area-inset-bottom) - 8px) + 90px)
     <div id="logArea">
     <div id="dayTag" style="overflow-wrap:anywhere"></div>
     <div id="exList"></div>
+    <div class="dots" id="dots" role="group" aria-label="Exercises" hidden></div>
     <div class="add" id="addBox">
       <div class="row">
         <input id="exName" list="exOpts" placeholder="Add an exercise…" autocomplete="off">
@@ -222,13 +223,13 @@ main.wrap{padding-bottom:calc(max(6px,env(safe-area-inset-bottom) - 8px) + 90px)
 .fnav.one{grid-template-columns:1fr}
 .fnav .btn{min-height:52px;font-size:17px}
 .fnav .btn:disabled{opacity:.4;cursor:default}
-.dots{display:flex;justify-content:center;flex-wrap:wrap;margin-top:8px}
-.dot{width:26px;height:34px;padding:0;border:0;background:none;display:grid;place-items:center;cursor:pointer;border-radius:8px}
-.dot i{display:block;width:10px;height:10px;border-radius:50%;border:1.5px solid var(--mute)}
-.dot.done i{background:var(--ink);border-color:var(--ink)}
-.dot.sq i{border-radius:2px}
-.dot[aria-current] i{outline:2px solid var(--ink);outline-offset:2px}
-.dot:focus-visible{outline:2px solid var(--ink)}
+.dots{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;width:max-content;max-width:100%;margin:12px auto 0;padding:0 6px;border-radius:999px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:background-color .2s ease,transform .3s cubic-bezier(.3,1.5,.5,1)}
+.dots.scrub{background:color-mix(in srgb,var(--ink) 9%,transparent);transform:scale(1.12)}
+.dot{height:34px;padding:0 4.5px;border:0;background:none;display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.dot i{display:block;width:7px;height:7px;border-radius:4px;background:var(--ink);opacity:.22;transition:width .42s cubic-bezier(.3,1.6,.45,1),opacity .2s ease}
+.dot.done i{opacity:.55}
+.dot[aria-current] i{width:20px;opacity:1}
+.dot:focus-visible{outline:2px solid var(--ink);outline-offset:-5px;border-radius:10px}
 .sumlist{margin-top:8px}
 .sumrow{display:flex;align-items:center;gap:8px;width:100%;min-height:56px;padding:0;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;font:600 17px var(--sys);text-align:left;cursor:pointer}
 .sumrow .nm{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -409,7 +410,7 @@ function lastTime(name){
   return null;
 }
 function renderLog(){
-  const busy=draft.ex.length>0;
+  const busy=draft.ex.length>0;$('#dots').hidden=true;
   $('#rBody').hidden=busy&&!editing;$('#logArea').hidden=!!editing;$('#endBtns').hidden=!busy;
   if(editing){renderEditor();return}
   if(!busy)renderRoutines();
@@ -420,7 +421,7 @@ function renderLog(){
   const atSum=fo&&draft.pos>=draft.ex.length;
   $('#addBox').hidden=busy?(fo&&!atSum):!(freeOpen&&splitsOpen);$('#endBtns').hidden=!busy||(fo&&!atSum);
   if(!draft.ex.length){$('#exList').innerHTML='';return}
-  if(fo){$('#exList').innerHTML=focusHTML();return}
+  if(fo){$('#exList').innerHTML=focusHTML();syncDots();return}
   const n=draft.ex.length;
   $('#exList').innerHTML=`<div class="fbar"><span class="fpos">${n} exercise${n===1?'':'s'}</span><button class="linkbtn sm" data-act="viewFocus">Focus mode</button></div>`+draft.ex.map((e,i)=>{
     if(isShut(e))return `<div class="ex shut"><h3><button class="exline" data-lp="ex" data-act="exOpen" data-i="${i}" aria-expanded="false" aria-label="${esc(e.name)}, all sets done: ${esc(summary(e))}. Tap to open."><span class="nm">${esc(e.name)}</span><span class="okd" aria-hidden="true">✓</span><span class="sum">${esc(summary(e))}</span></button></h3></div>`;
@@ -447,7 +448,7 @@ let advT=null,fJust=0;
 function dotsHTML(){
   const n=draft.ex.length,p=draft.pos;
   return draft.ex.map((e,i)=>`<button class="dot${exDone(e)?' done':''}" data-act="fGo" data-p="${i}"${i===p?' aria-current="step"':''} aria-label="Exercise ${i+1}: ${esc(e.name)}${exDone(e)?', done':''}"><i></i></button>`).join('')
-    +`<button class="dot sq" data-act="fGo" data-p="${n}"${p===n?' aria-current="step"':''} aria-label="Summary"><i></i></button>`;
+    +`<button class="dot" data-act="fGo" data-p="${n}"${p===n?' aria-current="step"':''} aria-label="Summary"><i></i></button>`;
 }
 function draftEx(){return draft.ex.map(e=>({name:e.name,sets:validSets(e).map(s=>({w:+s.w,r:+s.r}))})).filter(e=>e.sets.length)}
 function prList(ex,skip){
@@ -474,13 +475,35 @@ function focusHTML(){
   }else body=cardHTML(draft.ex[p],p,true);
   const nav=atSum?`<div class="fnav one"><button class="btn" data-act="fBack">Back</button></div>`
     :`<div class="fnav"><button class="btn" data-act="fBack"${p===0?' disabled':''}>Back</button><button class="btn main" data-act="fNext">${p===n-1?'Review &amp; finish':'Next'}</button></div>`;
-  return top+body+nav+`<div class="dots" id="dots">${dotsHTML()}</div>`;
+  return top+body+nav;
 }
 function goPos(p,swiped){
   clearTimeout(advT);draft.pos=Math.max(0,Math.min(p,draft.ex.length));saveDraft();renderLog();
   const y=$('#logArea').getBoundingClientRect().top+scrollY-58;if(scrollY>y)window.scrollTo(0,Math.max(0,y));
   if(swiped)haptic();
 }
+/* Page dots live in one permanent container (#dots) that is updated in place, so the
+   pill width animates and a scrub keeps its pointer capture while the card changes. */
+let ds=null,dsJust=0;const dotsNode=$('#dots');
+function syncDots(){
+  const t=document.createElement('div');t.innerHTML=dotsHTML();const fresh=[...t.children];
+  if(dotsNode.children.length!==fresh.length)dotsNode.replaceChildren(...fresh);
+  else fresh.forEach((n,k)=>{const o=dotsNode.children[k];o.className=n.className;o.setAttribute('aria-label',n.getAttribute('aria-label'));o.dataset.p=n.dataset.p;
+    if(n.hasAttribute('aria-current'))o.setAttribute('aria-current','step');else o.removeAttribute('aria-current')});
+  dotsNode.hidden=false;
+}
+function dotAt(x){
+  let best=0,bd=Infinity;[...dotsNode.children].forEach((d,k)=>{const r=d.getBoundingClientRect(),c=Math.abs(r.left+r.width/2-x);if(c<bd){bd=c;best=k}});return best;
+}
+document.addEventListener('pointerdown',e=>{const d=e.target.closest('#dots');if(!d||e.button>0)return;ds={id:e.pointerId,x:e.clientX,y:e.clientY,on:false}});
+document.addEventListener('pointermove',e=>{
+  if(!ds||e.pointerId!==ds.id)return;
+  if(!ds.on){if(Math.hypot(e.clientX-ds.x,e.clientY-ds.y)<6)return;ds.on=true;try{dotsNode.setPointerCapture(ds.id)}catch(err){}dotsNode.classList.add('scrub')}
+  const k=dotAt(e.clientX);if(k!==draft.pos)goPos(k,true);
+});
+function dsEnd(e){if(!ds||e.pointerId!==ds.id)return;if(ds.on){dsJust=Date.now();dotsNode&&dotsNode.classList.remove('scrub')}ds=null}
+document.addEventListener('pointerup',dsEnd);document.addEventListener('pointercancel',dsEnd);
+document.addEventListener('click',e=>{if(Date.now()-dsJust<400&&e.target.closest('#dots')){e.preventDefault();e.stopPropagation();dsJust=0}},true);
 /* swipe the focus card left/right */
 let fs=null;
 document.addEventListener('pointerdown',e=>{const c=e.target.closest('#fcard');if(!c||e.button>0||e.target.closest('textarea,.sw'))return;fs={c,id:e.pointerId,x:e.clientX,y:e.clientY,drag:false}});
