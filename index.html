@@ -140,6 +140,7 @@ html:has(.auth:not([hidden])){overflow:hidden}
 .pruser{margin:2px 0 0;color:var(--mute);font-size:15px;overflow-wrap:anywhere}
 .practs{display:flex;gap:2px;margin-top:6px}
 .practs .btn{min-height:40px;padding:8px 12px;font-size:15px}
+.prrm{min-height:36px;margin-top:-2px;padding:6px 12px;font-size:15px}
 #nameForm{display:flex;gap:8px;width:100%;max-width:340px;margin-top:12px}
 #nameForm input{flex:1;min-width:0}
 .prrows{padding:0 16px calc(16px + env(safe-area-inset-bottom))}
@@ -989,7 +990,8 @@ const lpItem=(label,icon,attrs,danger)=>`<button class="lpi${danger?' danger':''
 let lp=null,lpJust=0,lpState=null;
 function openLp(kind,el){
   closeLp(false);let title,items;
-  if(kind==='fr'){const f=frById(el.dataset.fid);if(!f)return;title=showName(f.p)+(f.p.display_name?' · @'+f.p.username:'');items=lpItem('Remove friend','trash',`data-act="frRmAsk" data-fid="${esc(f.id)}"`,1)}
+  if(kind==='photo'){title='Remove profile photo?';items=lpItem('Remove','trash','data-act="photoRm"',1)+`<button class="lpi" role="menuitem" data-act="lpClose"><span>Cancel</span></button>`}
+  else if(kind==='fr'){const f=frById(el.dataset.fid);if(!f)return;title=showName(f.p)+(f.p.display_name?' · @'+f.p.username:'');items=lpItem('Remove friend','trash',`data-act="frRmAsk" data-fid="${esc(f.id)}"`,1)}
   else if(kind==='ex'){const i=+el.dataset.i,e=draft.ex[i];if(!e)return;title=e.name;
     items=lpItem(e.note&&e.note.trim()?'Edit note':'Add note','note',`data-act="lpNote" data-i="${i}"`)+lpItem('Add set','plus',`data-act="addSet" data-i="${i}"`)
       +lpItem('Replace exercise','swap',`data-act="lpReplace" data-i="${i}"`)+lpItem('Remove exercise','trash',`data-act="rmEx" data-i="${i}"`,1)}
@@ -998,7 +1000,7 @@ function openLp(kind,el){
   const m=document.createElement('div');m.id='lpMenu';m.className='lpmenu';
   m.innerHTML=`<div class="lpcard" role="menu" aria-label="${esc(title)}"><div class="lpt">${esc(title)}</div><div id="lpItems">${items}</div></div>`;
   document.body.appendChild(m);
-  lpState={el,sel:kind==='fr'?`.frrow[data-fid="${el.dataset.fid}"]`:kind==='ex'?`[data-lp="ex"][data-i="${el.dataset.i}"]`:`.hrow[data-id="${CSS.escape(el.dataset.id)}"]`};
+  lpState={el,sel:kind==='photo'?'[data-act="mePhotoRm"]':kind==='fr'?`.frrow[data-fid="${el.dataset.fid}"]`:kind==='ex'?`[data-lp="ex"][data-i="${el.dataset.i}"]`:`.hrow[data-id="${CSS.escape(el.dataset.id)}"]`};
   placeLp();m.querySelector('.lpi').focus({preventScroll:true});
 }
 // Just below the pressed item, or above it when there's no room above the tab bar.
@@ -1156,6 +1158,7 @@ document.addEventListener('click',e=>{
     if(a==='lpClose'){closeLp();return}
     if(a==='frRmAsk'){const f=frById(b.dataset.fid);if(!f)return;$('#lpMenu .lpt').textContent='Remove @'+f.p.username+' as a friend?';
       $('#lpItems').innerHTML=lpItem('Remove','trash',`data-act="frRm" data-fid="${esc(f.id)}"`,1)+`<button class="lpi" role="menuitem" data-act="lpClose"><span>Cancel</span></button>`;placeLp();$('#lpItems .lpi').focus();return}
+    if(a==='photoRm'){closeLp(false);removePhoto();return}
     if(a==='frRm'){const f=frById(b.dataset.fid);closeLp(false);frAct(()=>frDel(b.dataset.fid),f?'Removed @'+f.p.username+'.':'Friend removed.');return}
     closeLp(false);
     if(a==='lpNote'){const x=draft.ex[i];if(!x)return;x.noteOpen=true;x.reopen=true;saveDraft();renderLog();const t=document.querySelector(`textarea[data-i="${i}"]`);if(t)t.focus();return}
@@ -1228,6 +1231,7 @@ document.addEventListener('click',e=>{
   else if(a==='meBack'){prPage='me';renderPr();$('#prBody').scrollTop=0}
   else if(a==='meFriends'){prPage='friends';renderPr();loadFriends(true).catch(()=>{})}
   else if(a==='mePhoto')$('#meFile').click();
+  else if(a==='mePhotoRm'){haptic();openLp('photo',b)}
   else if(a==='meName'){nameEdit=true;renderPr()}
   else if(a==='meNameCancel'){nameEdit=false;renderPr()}
   else if(a==='meCopy'){const c=prof&&prof.invite_code;if(c)copyText(c).then(ok=>toast(ok?'Code copied.':'Your code is '+esc(c)))}
@@ -1577,6 +1581,7 @@ function renderPr(){
       ${nameEdit?`<form id="nameForm" novalidate><input id="nameIn" maxlength="40" value="${esc(p.display_name||'')}" placeholder="Your name" aria-label="Your name" autocomplete="name" enterkeyhint="done"><button class="btn main" type="submit">Save</button></form>`:`<p class="prname">${esc(nm)}</p>`}
       <p class="pruser">@${esc(p.username||'')}</p>
       <div class="practs"><button class="btn" data-act="mePhoto">${photo||p.avatar_url?'Change photo':'Add photo'}</button>${nameEdit?'<button class="btn ghost" data-act="meNameCancel">Cancel</button>':'<button class="btn" data-act="meName">Edit name</button>'}</div>
+      ${photo||p.avatar_url?'<button class="btn danger prrm" data-act="mePhotoRm" aria-haspopup="menu">Remove photo</button>':''}
     </div>
     <div class="prrows">
       <div class="settings kv"><span class="lab" style="flex:1">Your code: <b class="code">${esc(p.invite_code||'······')}</b></span><button class="btn" data-act="meCopy"${p.invite_code?'':' disabled'}>Copy</button><button class="btn" data-act="meShare"${p.invite_code?'':' disabled'}>Share</button></div>
@@ -1654,6 +1659,19 @@ async function uploadPhoto(file){
     prof=Object.assign(prof||{username:auth.username},{avatar_url:url});LS.set('lt-profile',prof);myPhoto={url,data:ph.data};LS.set('lt-avatar',myPhoto);
     renderMe();renderPr();toast('Photo updated.');
   }catch(e){toast(isNet(e)?'You’re offline. Try again when connected.':'Couldn’t upload that photo. Try again.')}
+}
+async function removePhoto(){
+  if(!auth)return;if(!navigator.onLine){toast('You’re offline. Try again when connected.');return}
+  try{
+    const path=auth.user.id+'/avatar.jpg';
+    const go=async t=>fetch(SUPA_URL+'/storage/v1/object/avatars/'+path,{method:'DELETE',headers:{apikey:SUPA_KEY,Authorization:'Bearer '+t}});
+    let r=await go(await token());if(r.status===401)r=await go(await token(true));
+    if(!r.ok&&r.status!==400&&r.status!==404)throw new HttpErr(r.status,null); // 400/404: already gone
+    await rest('/rest/v1/profiles?id=eq.'+auth.user.id,{method:'PATCH',headers:{Prefer:'return=minimal'},body:{avatar_url:null}});
+    prof=Object.assign(prof||{username:auth.username},{avatar_url:null});LS.set('lt-profile',prof);
+    myPhoto=null;localStorage.removeItem('lt-avatar');
+    renderMe();renderPr();const b=$('#prBody .av.big');if(b)b.focus({preventScroll:true});toast('Photo removed.');
+  }catch(e){toast(isNet(e)?'You’re offline. Try again when connected.':'Couldn’t remove your photo. Try again.')}
 }
 $('#meFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f&&auth)uploadPhoto(f)});
 async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch(e){

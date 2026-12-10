@@ -99,6 +99,15 @@ ok(await see(A, C) === 0, "Alice can't see Carol's photo");
 { const z = await see(null, A); ok(z === 0 || !!(z && z.err), 'logged-out visitors have no storage access'); }
 r = await as(C, () => q(`delete from storage.objects where name=$1 returning *`, [A + '/avatar.jpg']));
 ok(Array.isArray(r) && r.length === 0, "Carol can't delete Alice's photo");
+r = await as(A, () => q(`update public.profiles set avatar_url=null where id=$1 returning avatar_url`, [A]));
+ok(Array.isArray(r) && r.length === 1 && r[0].avatar_url === null, 'Alice can clear her own photo address');
+r = await as(B, () => q(`update public.profiles set avatar_url=null where id=$1 returning *`, [A]));
+ok(Array.isArray(r) && r.length === 0, "Bob (a friend) can't clear Alice's photo address");
+r = await as(B, () => q(`delete from storage.objects where name=$1 returning *`, [A + '/avatar.jpg']));
+ok(Array.isArray(r) && r.length === 0, "Bob (a friend) can't delete Alice's photo file");
+r = await as(A, () => q(`delete from storage.objects where name=$1 returning *`, [A + '/avatar.jpg']));
+ok(Array.isArray(r) && r.length === 1, 'Alice deletes her own photo file');
+ok(await see(B, A) === 0, 'the deleted photo is gone for her friend too');
 // Carol vs Alice/Bob after all that
 ok(await fr(C) === 'c>b:accepted', "Carol only sees her own friendship with Bob, never Alice and Bob's");
 r = await as(C, () => q('select username from public.profiles order by 1'));

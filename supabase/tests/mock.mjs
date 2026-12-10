@@ -98,6 +98,10 @@ http.createServer(async (req, res) => {
           return send(res, 200, { Key: 'avatars/' + name });
         } catch (e) { return send(res, 400, { statusCode: '403', error: 'Unauthorized', message: 'new row violates row-level security policy' }); }
       }
+      if (req.method === 'DELETE') {
+        const d = await as(uid, () => db.query(`delete from storage.objects where bucket_id='avatars' and name=$1 returning name`, [name]));
+        return d.rows.length ? send(res, 200, { message: 'Successfully deleted' }) : send(res, 400, { statusCode: '404', error: 'not_found', message: 'Object not found' });
+      }
       const r = await as(uid, () => db.query(`select data from storage.objects where bucket_id='avatars' and name=$1`, [name]));
       if (!r.rows.length) return send(res, 400, { statusCode: '404', error: 'not_found', message: 'Object not found' });
       res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Access-Control-Allow-Origin': '*' });
