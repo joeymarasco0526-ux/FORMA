@@ -1,7 +1,7 @@
 // FORMA service worker: keeps the app working offline at the gym.
 // VERSION is rewritten with a timestamp by deploy.sh on every deploy,
 // so each deploy gets a fresh cache name and phones replace the old copy.
-const VERSION = 'forma-20261210-061248';
+const VERSION = 'forma-20261210-062207';
 const SHELL = ['./', 'index.html', 'manifest.json', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 // Install: download a fresh copy of the app (skipping the browser's HTTP cache),
