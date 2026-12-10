@@ -170,6 +170,28 @@ html:has(.auth:not([hidden])){overflow:hidden}
 .frhint,.frempty{margin:10px 16px;color:var(--mute);font-size:14px;line-height:1.4}
 .frhint{font-size:13px}
 .lpmenu{z-index:85}
+.sw{flex:none;position:relative;width:51px;height:31px;margin:0;border-radius:16px;background:light-dark(#e9e9ea,#39393d);-webkit-appearance:none;appearance:none;cursor:pointer;transition:background .25s ease;-webkit-tap-highlight-color:transparent}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.15),0 1px 1px rgba(0,0,0,.16);transition:transform .25s cubic-bezier(.3,1.2,.5,1)}
+.sw:checked{background:var(--ink)}
+.sw:checked::after{transform:translateX(20px);background:var(--bg)}
+.sw:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.swrow{display:flex;align-items:center;gap:12px;min-height:56px;margin-top:10px;padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.swrow span{flex:1}
+.swrow small{display:block;color:var(--mute);font-size:13px;line-height:1.35}
+.shtag{margin-left:8px;padding:2px 7px;border-radius:6px;background:light-dark(rgba(118,118,128,.12),rgba(118,118,128,.24));color:var(--mute);font:500 12px/1.4 var(--sys);vertical-align:2px}
+button.frrow{width:calc(100% - 16px);border-width:0 0 .5px;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button.frrow:active{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.frrow .chev{flex:none;color:var(--mute)}
+span.av.big{cursor:default}
+.fstop{padding:6px 16px 4px}
+.fstop .prname{margin:0;font-size:26px;letter-spacing:-.01em}
+.fstop .pruser{margin-top:4px}
+.fsday{margin-top:18px}
+.fsex{display:flex;align-items:baseline;gap:12px;min-height:48px;margin-left:16px;padding:12px 16px 12px 0;border-bottom:.5px solid color-mix(in srgb,var(--ink) 16%,transparent);box-sizing:border-box}
+.fsex span{flex:1;min-width:0;overflow-wrap:anywhere}
+.fsex .mute{flex:none;font-variant-numeric:tabular-nums}
+.fscopy{position:sticky;bottom:-12px;margin-bottom:-12px;padding:14px 16px calc(26px + env(safe-area-inset-bottom));background:linear-gradient(transparent,light-dark(#fff,#1c1d20) 30%)}
+.fscopy .btn[disabled]{opacity:1;cursor:default}
 </style>
 <header class="top">
   <div class="wrap tophead"><h1 id="pageTitle">Workout</h1><button class="me" id="meBtn" type="button" data-act="me" aria-haspopup="dialog" aria-expanded="false" aria-label="Profile" hidden><span class="av"></span><i class="badge" hidden></i></button></div>
@@ -746,7 +768,7 @@ function renderRoutines(){
       <button class="linkbtn" data-act="splits" aria-expanded="${splitsOpen}" style="margin-top:6px">${splitsOpen?'Hide':'Change'}</button>`}
   else top=`<div class="nextup"><p class="dayn sm">No splits yet</p><p class="mute">Make a split and Start fills in your exercises and last weights.</p>
       ${splitsOpen?'':'<button class="btn main big" data-act="splits" aria-expanded="false">Make a split</button>'}</div>`;
-  const list=splitsOpen?`<div class="splits">${routines.map(r=>`<div class="srow head"><b>${esc(r.name)}</b><button class="btn" data-act="editR" data-s="${esc(r.id)}">Edit</button></div>`
+  const list=splitsOpen?`<div class="splits">${routines.map(r=>`<div class="srow head"><b>${esc(r.name)}${r.shared?'<span class="shtag">Shared</span>':''}</b><button class="btn" data-act="editR" data-s="${esc(r.id)}">Edit</button></div>`
       +r.days.map((d,di)=>`<div class="srow"><div><span class="dn">${esc(d.name)}</span><span class="mute">${d.ex.length} exercise${d.ex.length===1?'':'s'}</span></div><button class="btn" data-act="start" data-s="${esc(r.id)}" data-d="${di}">Start</button></div>`).join('')).join('')}
     <h2>New split</h2><div class="chips">${Object.keys(TPL).map(k=>`<button class="chip" data-act="newR" data-t="${esc(k)}">${esc(k)}</button>`).join('')}</div>
     <button class="linkbtn" data-act="free" aria-expanded="${freeOpen}" style="margin-top:18px">${freeOpen?'− ':'+ '}Log without a split</button></div>`:'';
@@ -764,11 +786,12 @@ function renderEditor(){
       <input class="c" data-rf="reps" data-d="${di}" data-k="${k}" value="${esc(x.reps)}" placeholder="8-12" aria-label="Reps">
       <button class="x" data-act="rmRex" data-d="${di}" data-k="${k}" aria-label="Remove exercise">−</button></div>`).join('')}
     <div class="row" style="margin-top:8px"><button class="btn" style="padding-left:0" data-act="addRex" data-d="${di}">+ Add exercise</button></div></div>`).join('')}
-  <div class="row" style="margin-top:14px"><button class="btn" data-act="addDay">+ Add day</button></div></div>
+  <div class="row" style="margin-top:14px"><button class="btn" data-act="addDay">+ Add day</button></div>
+  ${ACCOUNTS?`<label class="swrow"><span>Share with friends<small>Friends can see and copy this split, not change it.</small></span><input type="checkbox" class="sw" role="switch" data-rf="shared"${r.shared?' checked':''}></label>`:''}</div>
   <div class="row" style="margin-top:16px"><button class="btn main" data-act="saveR" style="flex:1">Save split</button><button class="btn ghost" data-act="cancelR">Cancel</button></div>`;
 }
 async function saveRoutine(){
-  const r={id:editing.id,name:editing.name.trim(),days:editing.days.map(d=>({name:d.name.trim(),ex:d.ex.filter(x=>x.name.trim()).map(x=>({name:x.name.trim(),sets:String(Math.min(20,Math.max(1,parseInt(x.sets)||3))),reps:String(x.reps).trim()||'8-12'}))})).filter(d=>d.name)};
+  const r={id:editing.id,name:editing.name.trim(),shared:!!editing.shared,days:editing.days.map(d=>({name:d.name.trim(),ex:d.ex.filter(x=>x.name.trim()).map(x=>({name:x.name.trim(),sets:String(Math.min(20,Math.max(1,parseInt(x.sets)||3))),reps:String(x.reps).trim()||'8-12'}))})).filter(d=>d.name)};
   if(!r.name){toast('Give your split a name.');return}
   if(!r.days.length){toast('Add at least one day with a name.');return}
   if(!store){toast('Still connecting — try again in a moment.');return}
@@ -1144,6 +1167,7 @@ window.addEventListener('hashchange',render);
 $('#exName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addEx(e.target.value);e.target.value=''}});
 document.addEventListener('input',e=>{
   const rf=e.target.dataset.rf;
+  if(rf==='shared'&&editing){editing.shared=e.target.checked;saveEdit();haptic();return}
   if(rf&&editing){const v=e.target.value,d=+e.target.dataset.d,k=+e.target.dataset.k;
     if(rf==='name')editing.name=v;else if(rf==='day')editing.days[d].name=v;else editing.days[d].ex[k][rf==='ex'?'name':rf]=v;saveEdit();return}
   const f=e.target.dataset.f;if(!f)return;if(f==='note'){draft.ex[+e.target.dataset.i].note=e.target.value;saveDraft();return}draft.ex[+e.target.dataset.i].sets[+e.target.dataset.j][f]=e.target.value.replace(',','.');saveDraft();refreshPR(+e.target.dataset.i)});
@@ -1228,7 +1252,10 @@ document.addEventListener('click',e=>{
     b.setAttribute('aria-busy','true');b.textContent='Logging out…';closeMe(false);logout(true)}
   else if(a==='me')openMe();
   else if(a==='meClose')closeMe();
-  else if(a==='meBack'){prPage='me';renderPr();$('#prBody').scrollTop=0}
+  else if(a==='meBack'){prPage=prPage==='fsplit'?'friend':prPage==='friend'?'friends':'me';renderPr();$('#prBody').scrollTop=0;if(prPage==='friends')loadFriends(true).catch(()=>{});else if(prPage==='friend'&&fv)openFriend(fv,true)}
+  else if(a==='frOpen'){const f=frById(b.dataset.fid);if(f)openFriend(f)}
+  else if(a==='fsOpen'){if(fv){fv.sid=b.dataset.s;prPage='fsplit';renderPr();$('#prBody').scrollTop=0}}
+  else if(a==='fsCopy')copySplit(b);
   else if(a==='meFriends'){prPage='friends';renderPr();loadFriends(true).catch(()=>{})}
   else if(a==='mePhoto')$('#meFile').click();
   else if(a==='mePhotoRm'){haptic();openLp('photo',b)}
@@ -1332,7 +1359,7 @@ async function pullAll(){
   const since=sync.first||!sync.last?'1970-01-01T00:00:00Z':new Date(tsMs(sync.last)-120000).toISOString();
   const rows=[];let last=sync.last||'';
   for(const t of ['workouts','splits','settings'])for(let from=0;;from+=500){
-    const got=await rest(`/rest/v1/${t}?select=id,data,deleted,updated_at,synced_at&synced_at=gt.${encodeURIComponent(since)}&order=synced_at.asc,id.asc&limit=500&offset=${from}`);
+    const got=await rest(`/rest/v1/${t}?select=id,data,deleted,updated_at,synced_at&user_id=eq.${auth.user.id}&synced_at=gt.${encodeURIComponent(since)}&order=synced_at.asc,id.asc&limit=500&offset=${from}`);
     got.forEach(r=>{rows.push([t,r]);if(!last||tsMs(r.synced_at)>tsMs(last))last=r.synced_at});
     if(got.length<500)break;
   }
@@ -1494,7 +1521,7 @@ $('#authForm').addEventListener('submit',async e=>{
 let prof=LS.get('lt-profile',null);      // {username,display_name,avatar_url,invite_code}
 let myPhoto=LS.get('lt-avatar',null);    // {url,data}: my photo, kept for offline
 let fr=LS.get('lt-friends',null)||{list:[],at:0};
-let prPage='me',nameEdit=false,meKey='',frBusy=false;
+let prPage='me',nameEdit=false,meKey='',frBusy=false,fv=null;
 const avCache=new Map();
 const PERSON='<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10.2"/><circle cx="12" cy="10" r="3.4"/><path d="M5.9 18.7c1.4-2.3 3.6-3.5 6.1-3.5s4.7 1.2 6.1 3.5"/></svg>';
 const CHEV='<svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
@@ -1542,13 +1569,15 @@ async function loadFriends(force){
   const ps=ids.length?await rest('/rest/v1/profiles?select=id,username,display_name,avatar_url&id=in.('+ids.join(',')+')'):[];
   const pm=new Map(ps.map(p=>[p.id,p]));
   fr={at:Date.now(),list:fs.map(f=>{const oid=f.requester===me?f.addressee:f.requester;return {id:f.id,status:f.status,incoming:f.addressee===me,p:pm.get(oid)||{id:oid,username:'?'}}})};
-  LS.set('lt-friends',fr);renderMe();renderPr();
+  LS.set('lt-friends',fr);
+  if(fv&&(prPage==='friend'||prPage==='fsplit')&&!fr.list.some(f=>f.status==='accepted'&&f.p.id===fv.p.id)){fv=null;prPage='friends'}
+  renderMe();renderPr();
 }
 function openMe(){
   haptic();
   if(!auth){if(ACCOUNTS)showAuth('login');return}
   if($('#prsheet'))return;
-  prPage='me';nameEdit=false;
+  prPage='me';nameEdit=false;fv=null;
   const w=document.createElement('div');w.id='prsheet';w.className='sheetwrap';
   w.innerHTML=`<div class="sheetbg" data-act="meClose"></div><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="prTitle" tabindex="-1">
     <div class="grab" aria-hidden="true"><i></i></div>
@@ -1567,7 +1596,10 @@ function closeMe(restore=true){
 }
 function renderPr(){
   const body=$('#prBody');if(!body||!auth)return;
-  $('#prsheet .shback').hidden=prPage!=='friends';$('#prTitle').textContent=prPage==='friends'?'Friends':'Profile';
+  const bk=$('#prsheet .shback');bk.hidden=prPage==='me';
+  bk.querySelector('span').textContent=prPage==='friends'?'Profile':prPage==='friend'?'Friends':fv?'@'+fv.p.username:'Back';
+  $('#prTitle').textContent=prPage==='friends'?'Friends':prPage==='friend'||prPage==='fsplit'?'':'Profile';
+  if(prPage==='friend'||prPage==='fsplit'){body.innerHTML=prPage==='friend'?friendPage():fsplitPage();hydrateAvatars(body);return}
   if(prPage==='friends'){
     if(!$('#frAdd')){body.innerHTML=`<form class="fradd" id="frAdd" novalidate><input id="frQ" type="text" placeholder="Username or invite code" aria-label="Username or invite code" autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" maxlength="21"><button class="btn main" type="submit" id="frGo">Add</button></form>
       <p class="frmsg" id="frMsg" role="status"></p><div id="frLists"></div>`;body.scrollTop=0}
@@ -1599,11 +1631,47 @@ function frLists(){
   let h='';
   if(inc.length)h+=`<p class="pssec">Requests</p>`+inc.map(f=>`<div class="frrow">${who(f)}<button class="btn main" data-act="frAcc" data-fid="${f.id}">Accept</button><button class="btn" data-act="frDec" data-fid="${f.id}">Decline</button></div>`).join('');
   if(out.length)h+=`<p class="pssec">Pending</p>`+out.map(f=>`<div class="frrow">${who(f)}<button class="btn" data-act="frCancel" data-fid="${f.id}">Cancel</button></div>`).join('');
-  h+=`<p class="pssec">Friends</p>`+(acc.length?acc.map(f=>`<div class="frrow" data-lp="fr" data-fid="${f.id}" tabindex="0" aria-label="${esc(showName(f.p))}, @${esc(f.p.username)}. Press and hold to remove.">${who(f)}</div>`).join('')+'<p class="frhint">Press and hold a friend to remove them.</p>'
+  h+=`<p class="pssec">Friends</p>`+(acc.length?acc.map(f=>`<button class="frrow" data-lp="fr" data-act="frOpen" data-fid="${f.id}" aria-label="${esc(showName(f.p))}, @${esc(f.p.username)}. Opens their profile. Press and hold to remove.">${who(f)}${CHEV}</button>`).join('')+'<p class="frhint">Tap a friend to see their shared splits. Press and hold to remove.</p>'
     :'<p class="frempty">No friends yet. Share your code, or add someone by their username.</p>');
   return h;
 }
 const frById=id=>fr.list.find(f=>String(f.id)===String(id));
+// A friend's profile: their shared splits, fetched fresh each time (the database
+// only hands over splits they've shared, and only while you're friends).
+// fv = {p, splits:null|[], err, sid, copied:Set}
+const dayCount=r=>r.days.length+' day'+(r.days.length===1?'':'s');
+async function openFriend(f,again){
+  if(!again){fv={p:f.p,splits:null,err:'',sid:null,copied:new Set()};prPage='friend';renderPr();$('#prBody').scrollTop=0}
+  const me=fv;me.err='';
+  try{
+    const rows=await rest('/rest/v1/splits?select=id,data&user_id=eq.'+encodeURIComponent(f.p.id)+'&shared=eq.true&deleted=eq.false&order=updated_at.desc');
+    me.splits=(rows||[]).filter(r=>r.data&&Array.isArray(r.data.days)).map(r=>({id:r.id,name:String(r.data.name||'Split'),
+      days:r.data.days.filter(d=>d&&Array.isArray(d.ex)).map(d=>({name:String(d.name||''),ex:d.ex.filter(x=>x&&x.name).map(x=>({name:String(x.name),sets:String(x.sets||''),reps:String(x.reps||'')}))}))}));
+  }catch(e){me.err=isNet(e)?'You’re offline. Connect to see their splits.':'Couldn’t load their splits. Try again.'}
+  if(fv===me&&(prPage==='friend'||prPage==='fsplit')){if(prPage==='fsplit'&&!me.splits?.some(r=>r.id===me.sid))prPage='friend';renderPr()}
+  if(again)loadFriends(true).catch(()=>{}); // also notices if you're no longer friends
+}
+function friendPage(){
+  const p=fv.p,nm=showName(p);
+  const list=fv.err?`<p class="frempty">${esc(fv.err)}</p>`:!fv.splits?'<p class="frempty">Loading…</p>'
+    :fv.splits.length?fv.splits.map(r=>`<button class="frrow" data-act="fsOpen" data-s="${esc(r.id)}"><span class="frwho"><b>${esc(r.name)}</b><small>${dayCount(r)}</small></span>${CHEV}</button>`).join('')
+    :'<p class="frempty">No shared splits yet.</p>';
+  return `<div class="prtop"><span class="av big"${p.avatar_url?` data-avu="${esc(p.avatar_url)}"`:''} aria-hidden="true">${esc(initialsOf(nm))}</span>
+    <p class="prname">${esc(nm)}</p><p class="pruser">@${esc(p.username)}</p></div><p class="pssec">Splits</p>${list}`;
+}
+function fsplitPage(){
+  const r=fv.splits&&fv.splits.find(x=>x.id===fv.sid);if(!r)return '<p class="frempty">This split isn’t shared any more.</p>';
+  const done=fv.copied.has(r.id);
+  return `<div class="fstop"><p class="prname">${esc(r.name)}</p><p class="pruser">@${esc(fv.p.username)} · ${dayCount(r)}</p></div>
+    ${r.days.map(d=>`<div class="fsday"><p class="pssec">${esc(d.name)}</p>${d.ex.length?d.ex.map(x=>`<div class="fsex"><span>${esc(x.name)}</span><span class="mute">${esc(x.sets)} × ${esc(x.reps)}</span></div>`).join(''):'<p class="frempty">No exercises yet.</p>'}</div>`).join('')}
+    <div class="fscopy"><button class="btn main big" data-act="fsCopy" data-s="${esc(r.id)}"${done?' disabled':''}>${done?CHECK+' Copied':'Copy to my splits'}</button></div>`;
+}
+async function copySplit(b){
+  const r=fv&&fv.splits&&fv.splits.find(x=>x.id===b.dataset.s);if(!r||fv.copied.has(r.id)||!store)return;
+  const copy={id:newId(),name:(r.name+' (from @'+fv.p.username+')').slice(0,80),shared:false,days:JSON.parse(JSON.stringify(r.days))};
+  try{await store.saveR(copy);fv.copied.add(r.id);haptic();renderPr();toast('Copied to your splits.')}
+  catch(e){toast('Couldn’t copy — try again.')}
+}
 function frMsg(t,bad){const m=$('#frMsg');if(m){m.textContent=t;m.classList.toggle('bad',!!bad)}}
 async function frAct(fn,okMsg){
   if(frBusy)return;if(!navigator.onLine){toast('You’re offline. Try again when connected.');return}
