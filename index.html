@@ -266,7 +266,6 @@ th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left}
 th{font-size:13px;color:var(--mute);font-weight:500}
 td.num,th.num{text-align:right;white-space:nowrap}
 h2{margin-top:44px;font:700 20px/1.15 var(--head);letter-spacing:-.02em;color:var(--ink)}
-.fig.vol{min-height:190px}
 .ptc{position:absolute;z-index:3;width:190px;padding:10px 12px;border-radius:12px;background:var(--ink);color:var(--bg);font-size:14px;line-height:1.35;box-shadow:0 8px 24px #0004}
 .ptc b{display:block;font:700 17px var(--sys)}
 .ptc button{position:absolute;top:2px;right:2px;width:36px;height:36px;border:0;background:none;color:inherit;font-size:20px;cursor:pointer}
@@ -275,7 +274,6 @@ h2{margin-top:44px;font:700 20px/1.15 var(--head);letter-spacing:-.02em;color:va
 .hit:focus-visible{stroke:var(--ink);stroke-width:2}
 </style>
   <section id="v-progress" hidden>
-    <div id="ovw"></div>
     <h2 id="byEx" style="margin-top:0">By exercise</h2>
     <div class="chiprow" id="pick" role="group" aria-label="Exercise"></div>
     <div id="pBody"></div>
@@ -672,32 +670,6 @@ function series(name){
     return {date:w.date,t:dt(w.date).getTime(),e:Math.max(...sets.map(s=>conv(e1rm(s.w,s.r),w.u))),top:Math.max(...sets.map(s=>conv(s.w,w.u))),sets:sets.map(s=>({w:conv(s.w,w.u),r:s.r}))};
   }).filter(Boolean);
 }
-const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-const monday=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-(x.getDay()+6)%7);return x};
-const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
-const fmtK=v=>v>=1e4?Math.round(v/1000)+'k':v>=1000?(v/1000).toFixed(1).replace(/\.0$/,'')+'k':String(Math.round(v));
-function weekVol(){
-  const m0=monday(new Date()),out=[];
-  for(let k=7;k>=0;k--){const st=addDays(m0,-7*k);out.push({st,key:ymd(st),v:0})}
-  for(const w of workouts){const key=ymd(monday(dt(w.date)));const b=out.find(o=>o.key===key);if(b)b.v+=w.ex.reduce((a,e)=>a+e.sets.reduce((c,s)=>c+conv(s.w,w.u)*s.r,0),0)}
-  return out;
-}
-function renderOverview(){
-  const box=$('#ovw');$('#byEx').style.marginTop=workouts.length?'':'0';
-  if(!workouts.length){box.innerHTML='';return}
-  box.innerHTML=`<h2 style="margin-top:0">Weekly volume · ${units}</h2>
-    <div class="fig vol"><svg id="volChart" role="img" aria-label="Weekly volume bar chart"></svg></div>`;
-  drawVol();
-}
-function drawVol(){
-  const s=$('#volChart');if(!s)return;const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
-  const d=weekVol(),mx=Math.max(1,...d.map(o=>o.v)),P={t:20,b:22},bw=(W)/d.length;
-  s.innerHTML=d.map((o,k)=>{const h=(H-P.t-P.b)*o.v/mx,x=k*bw+bw*.15,w=bw*.7,y=H-P.b-h;
-    return `<rect x="${x}" y="${y}" width="${w}" height="${Math.max(h,o.v?2:0)}" rx="3" fill="${k===d.length-1?'var(--mute)':'var(--ink)'}"><title>Week of ${esc(o.st.toLocaleDateString(undefined,{month:'short',day:'numeric'}))}: ${Math.round(o.v).toLocaleString()} ${units}</title></rect>
-      ${o.v?`<text x="${x+w/2}" y="${y-5}" text-anchor="middle" font-size="11" font-weight="600" fill="var(--ink)">${fmtK(o.v)}</text>`:''}
-      <text x="${x+w/2}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--mute)">${esc(o.st.toLocaleDateString(undefined,{month:'numeric',day:'numeric'}))}</text>`}).join('')
-    +`<line x1="0" x2="${W}" y1="${H-P.b}" y2="${H-P.b}" stroke="var(--line)"/>`;
-}
 function showPoint(i){
   const s=$('#chart');const p=s&&s._pts&&s._pts[i];if(!p)return;
   const fig=s.parentElement;let c=fig.querySelector('.ptc');if(!c){c=document.createElement('div');c.className='ptc';fig.appendChild(c)}
@@ -709,7 +681,6 @@ function showPoint(i){
   s.insertAdjacentHTML('beforeend',`<circle class="sel" cx="${cx}" cy="${cy}" r="8" fill="none" stroke="var(--ink)" stroke-width="2"/>`);
 }
 function renderProgress(){
-  renderOverview();
   const ns=names();
   $('#recH').hidden=!ns.length;
   if(!ns.length){$('#pick').innerHTML='';$('#pBody').innerHTML='<p class="empty">Save a workout and your progress shows up here.</p>';$('#prs').innerHTML='';return}
@@ -746,7 +717,7 @@ function drawChart(){
   s.innerHTML=g+line('top','var(--blue)')+line('e','var(--red)')+xl+hits;
   const c=s.parentElement.querySelector('.ptc');if(c)c.remove();
 }
-const ro=new ResizeObserver(()=>{drawChart();drawVol()});ro.observe(document.body);
+const ro=new ResizeObserver(()=>drawChart());ro.observe(document.body);
 
 /* ---------- history ---------- */
 const fmtShort=s=>{const d=dt(s);return d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',...(d.getFullYear()!==new Date().getFullYear()?{year:'numeric'}:{})})};
