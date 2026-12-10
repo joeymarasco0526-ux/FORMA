@@ -10,7 +10,7 @@ A personal lifting tracker. Everything is in one file, `index.html`, with plain 
 - **While lifting:** each set has − / + steppers (5 lb or 2.5 kg, 1 rep) and a ✓ to mark it done (the button turns solid and the inputs mute). When every set of an exercise is done, its card collapses to one line with a summary like "4 × 5 @ 185 lb"; tap it to reopen. Tap an exercise's name to show + Add set, notes and Remove last set. Sets that beat your best estimated 1RM, 5-rep or 10-rep record show a PR tag as you type. Swipe a set left to delete it.
 - **History tab:** Past workouts with edit, delete and total volume. Swipe a workout left to delete it.
 - **Settings tab (gear icon):** lb/kg units, theme (Auto/Light/Dark), deleting splits, and backup export/import.
-- **Look:** Monochrome black and white. The header is a slim black bar with a centered FORMA wordmark in Syncopate. Tabs live in a floating frosted-glass bar at the bottom (Workout, Progress, History, Settings). When the big header scrolls away, a thin frosted bar with a small FORMA wordmark slides in at the top.
+- **Look:** Monochrome black and white. Each tab opens with a small grey FORMA wordmark (Syncopate) over a large page title; when the title scrolls away, a thin frosted bar with the page name slides in at the top. Tabs live in a floating, icon-only frosted-glass bar at the bottom (Workout, Progress, History, Settings).
 
 ## Storage
 
