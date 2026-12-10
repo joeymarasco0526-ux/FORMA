@@ -28,7 +28,7 @@ Everything is saved in the browser's localStorage on the device, using these key
 ## Installable app (PWA)
 
 - `manifest.json`: name FORMA, standalone display, black theme color.
-- `icons/`: the header barbell on black (`icon.svg`, `icon-192.png`, `icon-512.png`, `apple-touch-icon.png` at 180).
+- `icons/`: made from `forma-icon-light-1024.png` (black barbell on light grey): `apple-touch-icon.png` (180), `icon-192.png`, `icon-512.png`, `icon-512-maskable.png` (artwork shrunk to 70% for Android's safe zone), and `favicon.ico` / `favicon-32.png` / `favicon-16.png`.
 - `sw.js`: service worker. The app page loads network-first (online version when you have signal, saved copy offline); icons and fonts are cached. A new version takes over right away, deletes old caches, and the app reloads itself once. The app also checks for updates whenever it comes back on screen.
 - `deploy.sh`: run `./deploy.sh "What changed"` to deploy. It stamps a new cache `VERSION` in `sw.js`, commits everything and pushes, so phones always get a fresh cache name.
 
