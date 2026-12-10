@@ -265,6 +265,12 @@ h2{margin-top:44px;font:600 12px/1.3 Barlow,sans-serif;letter-spacing:.1em;text-
 .chiprow::-webkit-scrollbar{display:none}
 .chiprow .chip{flex:none;white-space:nowrap}
 .chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.remdays{display:flex;gap:6px;padding:12px 0;border-bottom:1px solid var(--line)}
+.remdays button{flex:1;min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:none;font-weight:600;cursor:pointer;color:var(--mute)}
+.remdays button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.settings input[type=time],.settings select{min-height:40px;padding:6px 10px}
+.settings .st{color:var(--mute)}
+.remnote{margin:12px 0 0;color:var(--mute);font-size:15px}
 .big1{display:flex;align-items:baseline;gap:10px;margin-top:22px}
 .big1 b{font:700 clamp(56px,16vw,64px)/1 Barlow,sans-serif;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 .big1 span{font-size:16px;color:var(--mute);font-weight:500}
@@ -288,6 +294,8 @@ h2{margin-top:44px;font:600 12px/1.3 Barlow,sans-serif;letter-spacing:.1em;text-
       <span class="lab" style="flex:1">Theme</span>
       <div class="seg" id="themeSeg"><button data-act="setT" data-t="auto" aria-pressed="true">Auto</button><button data-act="setT" data-t="light" aria-pressed="false">Light</button><button data-act="setT" data-t="dark" aria-pressed="false">Dark</button></div>
     </div>
+    <h2>Reminders</h2>
+    <div id="remBox"></div>
     <h2>Splits</h2>
     <div id="splitSet"></div>
     <h2>Backup</h2>
@@ -525,12 +533,16 @@ async function finish(){
 }
 
 /* ---------- routines ---------- */
-function renderRoutines(){
-  if(editing){renderEditor();return}
+function nextUp(){
   const recent=sorted().find(w=>w.split&&routines.some(r=>r.id===w.split.id));
   const r=recent?routines.find(x=>x.id===recent.split.id):routines[0];
+  if(!r||!r.days.length)return null;const di=nextDay(r);return {r,di,d:r.days[di]};
+}
+function renderRoutines(){
+  if(editing){renderEditor();return}
+  const nu=nextUp(),r=nu&&nu.r;
   let top;
-  if(r&&r.days.length){const di=nextDay(r),d=r.days[di],n=d.ex.length;
+  if(nu){const di=nu.di,d=nu.d,n=d.ex.length;
     top=`<div class="nextup"><p class="cap">Next up · ${esc(r.name)}</p><p class="dayn">${esc(d.name)}</p><p class="mute">${n} exercise${n===1?'':'s'}</p>
       <button class="btn main big" data-act="start" data-s="${esc(r.id)}" data-d="${di}">Start</button></div>
       <button class="linkbtn" data-act="splits" aria-expanded="${splitsOpen}" style="margin-top:6px">${splitsOpen?'Hide':'Change'}</button>`}
@@ -673,8 +685,83 @@ function renderHistory(){
   }).join('');
 }
 
+/* ---------- reminders (Web Push via Supabase) ---------- */
+const PUSH_API='https://hmrdnzzwsgtspzchfiht.supabase.co/functions/v1/push';
+const VAPID_PUB='BJ2cObAqQcBqTm8TMhNDxwSLb01bDsm-wwI2Vc8s2sXm09_Q2-7lQnqLQ16LJQ0Ee2OyN3vj_gz1VrAitRuqdnk';
+const DEF_REM={days:[1,3,5],time:'17:00',comeback:3,backup:true};
+const DAYS=[['Mon',1],['Tue',2],['Wed',3],['Thu',4],['Fri',5],['Sat',6],['Sun',0]];
+let pushCfg=LS.get('lt-push',null),syncT=null,setT=null;
+const pushOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const isIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const pushIsOn=()=>!!(pushCfg&&pushCfg.on&&pushOK()&&Notification.permission==='granted');
+const savePush=()=>LS.set('lt-push',pushCfg);
+function pushState(){const n=nextUp(),ws=sorted();return {next:n?n.d.name:'',split:n?n.r.name:'',last:ws[0]?ws[0].date:'',backup:LS.get('lt-backup-at','')}}
+const b64u=s=>{const b=atob((s+'='.repeat((4-s.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
+const rndHex=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>b.toString(16).padStart(2,'0')).join('');
+async function pushApi(action,extra){
+  const r=await fetch(PUSH_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,id:pushCfg.id,secret:pushCfg.secret,...extra})});
+  let j={};try{j=await r.json()}catch(e){}
+  if(!r.ok){const e=new Error(j.error||String(r.status));e.status=r.status;e.body=j;throw e}
+  return j;
+}
+async function pushOn(btn){
+  if(!PUSH_API){toast('Reminders aren’t set up yet.');return}
+  btn.disabled=true;
+  try{
+    const perm=await Notification.requestPermission(); // only ever asked here, after a tap
+    if(perm!=='granted'){toast(perm==='denied'?'Notifications are blocked for FORMA. Turn them on in iPhone Settings → Notifications → FORMA.':'Notifications weren’t allowed.');renderReminders();return}
+    const reg=await navigator.serviceWorker.ready;
+    const sub=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID_PUB)});
+    pushCfg={id:(pushCfg&&pushCfg.id)||rndHex(12),secret:(pushCfg&&pushCfg.secret)||rndHex(24),settings:(pushCfg&&pushCfg.settings)||DEF_REM,on:false};
+    const st=pushState();
+    await pushApi('register',{sub:sub.toJSON(),tz:Intl.DateTimeFormat().resolvedOptions().timeZone,settings:pushCfg.settings,state:st});
+    pushCfg.on=true;pushCfg.synced=JSON.stringify(st);savePush();toast('Reminders are on.');
+  }catch(e){toast('Couldn’t turn on reminders. Check your connection and try again.')}
+  btn.disabled=false;renderReminders();
+}
+async function pushOff(btn){
+  btn.disabled=true;
+  try{await pushApi('unregister',{})}catch(e){}
+  try{const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();if(sub)await sub.unsubscribe()}catch(e){}
+  pushCfg.on=false;delete pushCfg.synced;savePush();toast('Reminders are off.');renderReminders();
+}
+function pushSettings(){
+  savePush();clearTimeout(setT);
+  setT=setTimeout(()=>pushApi('update',{settings:pushCfg.settings,tz:Intl.DateTimeFormat().resolvedOptions().timeZone}).catch(e=>{if(e.status===404){pushCfg.on=false;savePush();renderReminders()}}),600);
+}
+// Keep the server's copy of "next day / last workout / last backup" current so reminders can name the day.
+function pushSync(){
+  if(!PUSH_API||!pushIsOn())return;clearTimeout(syncT);
+  syncT=setTimeout(()=>{const st=pushState(),k=JSON.stringify(st);if(k===pushCfg.synced)return;
+    pushApi('update',{state:st,tz:Intl.DateTimeFormat().resolvedOptions().timeZone}).then(()=>{pushCfg.synced=k;savePush()})
+      .catch(e=>{if(e.status===404){pushCfg.on=false;savePush();if(location.hash==='#settings')renderReminders()}})},1500);
+}
+function renderReminders(){
+  const box=$('#remBox');if(!box)return;
+  const row=(l,r)=>`<div class="settings"><span class="lab" style="flex:1">${l}</span>${r}</div>`;
+  if(!PUSH_API){box.innerHTML=row('Reminders','<span class="st">Not set up yet</span>');return}
+  if(!pushOK()){box.innerHTML=row('Reminders','<span class="st">Unavailable</span>')+`<p class="remnote">${isIOS()&&!standalone()?'Open FORMA from your Home Screen to turn on reminders.':'This browser can’t show reminders.'}</p>`;return}
+  if(Notification.permission==='denied'){box.innerHTML=row('Reminders','<span class="st">Blocked</span>')+`<p class="remnote">${isIOS()?'Turn notifications on in iPhone Settings → Notifications → FORMA, then come back here.':'Allow notifications for this site in your browser settings, then come back here.'}</p>`;return}
+  if(!pushIsOn()){box.innerHTML=row('Reminders','<span class="st">Off</span>')+'<button class="btn main big" style="margin-top:16px" data-act="remOn">Turn on reminders</button>';return}
+  const s=pushCfg.settings;
+  box.innerHTML=row('Reminders','<span class="st">On</span><button class="btn ghost" data-act="remOff">Turn off</button>')
+    +`<div class="remdays" role="group" aria-label="Training days">${DAYS.map(([n,d])=>`<button data-act="remDay" data-d="${d}" aria-pressed="${s.days.includes(d)}" aria-label="${n}">${n[0]}</button>`).join('')}</div>`
+    +row('<label for="remTime">Time</label>',`<input type="time" id="remTime" value="${esc(s.time)}">`)
+    +row('<label for="remCome">Comeback nudge</label>',`<select id="remCome">${[[0,'Off'],[2,'After 2 days'],[3,'After 3 days'],[4,'After 4 days'],[5,'After 5 days'],[7,'After 7 days']].map(([v,l])=>`<option value="${v}"${+s.comeback===v?' selected':''}>${l}</option>`).join('')}</select>`)
+    +row('Weekly backup reminder',`<div class="seg"><button data-act="remBk" data-v="1" aria-pressed="${!!s.backup}">On</button><button data-act="remBk" data-v="0" aria-pressed="${!s.backup}">Off</button></div>`)
+    +row('Test','<button class="btn" data-act="remTest">Send test</button>');
+}
+document.addEventListener('change',e=>{
+  if(!pushCfg)return;
+  if(e.target.id==='remTime'&&/^\d{2}:\d{2}$/.test(e.target.value)){pushCfg.settings.time=e.target.value;pushSettings()}
+  else if(e.target.id==='remCome'){pushCfg.settings.comeback=+e.target.value;pushSettings()}
+});
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&typeof e.data.open==='string'&&/^#(log|progress|history|settings)$/.test(e.data.open))location.hash=e.data.open.slice(1)});
+
 /* ---------- routing & events ---------- */
 function renderSettings(){
+  renderReminders();
   $('#splitSet').innerHTML=routines.length?routines.map(r=>`<div class="settings"><span style="flex:1;font-weight:500">${esc(r.name)}</span><button class="btn ghost" data-act="delR" data-s="${esc(r.id)}">Delete</button></div>`).join(''):'<p class="empty">No splits yet.</p>';
 }
 function syncSeg(){const th=LS.get('lt-theme','auto');document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.u?x.dataset.u===units:x.dataset.t===th)))}
@@ -690,12 +777,14 @@ function render(){
   if(!tabDrag)placePill(T.indexOf(tab),1);
   if(lastTab&&lastTab!==tab)haptic();lastTab=tab;
   if(tab==='log')renderLog();else if(tab==='progress')renderProgress();else if(tab==='history')renderHistory();else{syncSeg();renderSettings()}
+  pushSync();
 }
 function exportData(){
   const data={app:'forma',version:1,exported:new Date().toISOString(),units,workouts:LS.get('lt-workouts',[]),routines:LS.get('lt-routines',[])};
   const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
   const a=document.createElement('a');a.href=url;a.download='forma-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
+  LS.set('lt-backup-at',today());pushSync();
   toast('Backup saved: '+esc(data.workouts.length)+' workouts, '+esc(data.routines.length)+' splits.');
 }
 async function importData(file){
@@ -812,6 +901,11 @@ document.addEventListener('click',e=>{
   else if(a==='hx'){const id=b.dataset.id;histOpen.has(id)?histOpen.delete(id):histOpen.add(id);renderHistory();const h=document.querySelector(`.hrow[data-id="${CSS.escape(id)}"]`);if(h)h.focus()}
   else if(a==='finish')finish();
   else if(a==='export')exportData();
+  else if(a==='remOn')pushOn(b);
+  else if(a==='remOff')pushOff(b);
+  else if(a==='remDay'){const d=+b.dataset.d,ds=pushCfg.settings.days;pushCfg.settings.days=ds.includes(d)?ds.filter(x=>x!==d):[...ds,d].sort();b.setAttribute('aria-pressed',String(pushCfg.settings.days.includes(d)));pushSettings()}
+  else if(a==='remBk'){pushCfg.settings.backup=b.dataset.v==='1';renderReminders();pushSettings()}
+  else if(a==='remTest'){b.disabled=true;b.textContent='Sending…';pushApi('test',{}).then(()=>toast('Test sent. It should appear on this phone in a few seconds.')).catch(e=>toast(e.status===404?'This phone isn’t registered any more. Turn reminders off and on again.':'Couldn’t send the test. Try again in a moment.')).finally(()=>{b.disabled=false;b.textContent='Send test'})}
   else if(a==='import')$('#importFile').click();
   else if(a==='discard'){if(b.dataset.armed){draft={date:today(),ex:[],view:draft.view};saveDraft();renderLog();delete b.dataset.armed;b.textContent='Clear this workout'}else{b.dataset.armed=1;b.textContent='Tap again to clear'}}
   else if(a==='edit'){const w=workouts.find(x=>x.id===b.dataset.id);if(!w)return;draft={id:w.id,date:w.date,dur:w.dur,split:w.split||null,ex:w.ex.map(x=>({name:x.name,note:x.note||'',sets:x.sets.map(s=>({w:String(show(conv(s.w,w.u))),r:String(s.r)}))}))};saveDraft();if(location.hash==='#log')render();else location.hash='log';window.scrollTo(0,0)}

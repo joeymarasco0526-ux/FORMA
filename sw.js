@@ -1,7 +1,7 @@
 // FORMA service worker: keeps the app working offline at the gym.
 // VERSION is rewritten with a timestamp by deploy.sh on every deploy,
 // so each deploy gets a fresh cache name and phones replace the old copy.
-const VERSION = 'forma-20261210-073253';
+const VERSION = 'forma-20261210-080530';
 const SHELL = ['./', 'index.html', 'manifest.json', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 // Install: download a fresh copy of the app (skipping the browser's HTTP cache),
@@ -49,4 +49,26 @@ self.addEventListener('fetch', e => {
       return res;
     })));
   }
+});
+
+// Reminders: show each push as a notification (iOS requires one for every push).
+self.addEventListener('push', e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (err) { d = { body: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'FORMA', {
+    body: d.body || '', icon: 'icons/icon-192.png', badge: 'icons/icon-192.png',
+    tag: d.tag || 'forma', data: { url: d.url || '#log' }
+  }));
+});
+
+// Tapping a notification opens FORMA on the right tab (Workout by default).
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const hash = /^#(log|progress|history|settings)$/.test(e.notification.data && e.notification.data.url) ? e.notification.data.url : '#log';
+  const url = new URL('./' + hash, self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+    const c = list.find(x => x.url.startsWith(self.registration.scope));
+    if (c) { c.postMessage({ open: hash }); return c.focus(); }
+    return self.clients.openWindow(url);
+  }));
 });
