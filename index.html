@@ -17,19 +17,19 @@
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Syncopate:wght@400;700&family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Syncopate:wght@700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: a no-nonsense gym logbook, fast between sets.
    IDEA: the training log on a clipboard by the rack; plates as colour.
    PICTURE: the live log itself, under a black band with a loaded barbell.
-   COLOUR and TYPE: monochrome — iron black, chalk white, greys; Barlow Condensed + Barlow.
+   COLOUR and TYPE: monochrome — iron black, chalk white, greys; Barlow only (Syncopate for the wordmark).
    LAYOUT: one column up to 760px, tabs under the header, big tap targets. */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#121315);--ink:light-dark(#121315,#f1f1ef);--mute:light-dark(#5d6168,#9a9ea6);--line:light-dark(#e2e2df,#2b2d31);--card:light-dark(#f4f4f2,#1b1d20);--red:light-dark(#121315,#f1f1ef);--on:light-dark(#ffffff,#121315);--blue:light-dark(#8a8e95,#7d8189);--iron:#121315}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 :root[data-ft=light]{color-scheme:light}:root[data-ft=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+h1,h2,h3{font-family:Barlow,system-ui,sans-serif;font-weight:700;line-height:1.1;margin:0;text-wrap:balance;letter-spacing:-.01em}
 button,input,select{font:inherit;color:inherit}
 .wrap{max-width:760px;margin:0 auto;padding:0 max(4vw,16px)}
 .fig{position:relative;min-height:260px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
@@ -42,8 +42,8 @@ button,input,select{font:inherit;color:inherit}
 
 <style>
 .top .wrap{padding-top:calc(14px + env(safe-area-inset-top));padding-bottom:4px}
-.top .wm{margin:0;font:700 11px/1 Syncopate,"Barlow Condensed",sans-serif;letter-spacing:.3em;color:var(--mute)}
-.top h1{margin-top:10px;font:700 clamp(34px,10vw,40px)/1.05 "Barlow Condensed",Barlow,sans-serif;letter-spacing:-.005em}
+.top .wm{margin:0;font:700 11px/1 Syncopate,Barlow,sans-serif;letter-spacing:.3em;color:var(--mute)}
+.top h1{margin-top:10px;font:700 clamp(34px,9.5vw,38px)/1.05 Barlow,sans-serif;letter-spacing:-.02em}
 .mini{position:fixed;top:0;left:0;right:0;z-index:35;height:calc(46px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top);display:grid;place-items:center;
   background:color-mix(in srgb,var(--bg) 78%,transparent);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);
   border-bottom:.5px solid color-mix(in srgb,var(--ink) 18%,transparent);color:var(--ink);font:600 17px/1 Barlow,system-ui,sans-serif;
@@ -65,7 +65,8 @@ button,input,select{font:inherit;color:inherit}
 .tabs.drag a[aria-current=page]{color:var(--mute)}
 .tabs.drag a.hot{color:var(--bg)}
 .hapt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;opacity:0;pointer-events:none}
-.settings{background:var(--card);border-radius:14px;padding:14px;margin-top:16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.settings{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-height:60px;padding:8px 0;border-bottom:1px solid var(--line)}
+.settings .lab{font-size:16px;color:var(--ink)}
 .seg{display:inline-flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
 .seg button{border:0;background:none;min-height:40px;padding:0 18px;font-weight:600;cursor:pointer;color:var(--mute)}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
@@ -77,42 +78,42 @@ button,input,select{font:inherit;color:inherit}
 <div class="mini" id="mini" aria-hidden="true">Workout</div>
 
 <style>
-main.wrap{padding-top:18px;padding-bottom:80px}
+main.wrap{padding-top:24px;padding-bottom:80px}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .lab{font-size:14px;color:var(--mute);font-weight:500}
 input,select{background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px;min-height:44px}
 input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-.btn{border:0;border-radius:10px;padding:10px 16px;min-height:44px;font-weight:600;cursor:pointer;background:var(--card)}
-.btn.main{background:var(--red);color:var(--on)}
+.btn{border:0;border-radius:10px;padding:10px 8px;min-height:44px;font-weight:600;cursor:pointer;background:none;color:var(--ink)}
+.btn.main{background:var(--ink);color:var(--bg);padding:10px 18px}
 .btn.ghost{background:none;color:var(--mute)}
-.btn.big{width:100%;font:700 22px "Barlow Condensed",sans-serif;padding:14px}
-.ex{background:var(--card);border-radius:14px;padding:14px;margin-top:14px}
-.ex h3{font-size:24px;flex:1}
+.btn.big{width:100%;min-height:56px;border-radius:14px;font:600 18px Barlow,sans-serif;padding:14px}
+.ex{padding:20px 0;border-top:1px solid var(--line)}
+.ex h3{font-size:22px;flex:1}
 .exhead{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-height:44px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;border-radius:8px}
 .exhead:focus-visible,.exline:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .chev{flex:none;color:var(--mute);transition:transform .2s}
 .exhead[aria-expanded=true] .chev{transform:rotate(180deg)}
-.ex.shut{padding:4px 14px}
-.ex.shut h3{font-size:20px}
+.ex.shut{padding:4px 0}
+.ex.shut h3{font-size:17px;font-weight:600}
 .exline{display:flex;align-items:center;gap:8px;width:100%;min-height:48px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;border-radius:8px}
 .exline .nm{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .okd{flex:none;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 12px/1 Barlow,sans-serif}
 .exline .sum{flex:1 1 auto;min-width:0;margin-left:auto;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 15px Barlow,sans-serif;color:var(--mute)}
 .hint{font-size:14px;color:var(--mute);margin:2px 0 8px}
-.set{display:grid;grid-template-columns:20px minmax(0,1.35fr) minmax(0,1fr) 44px;gap:6px;align-items:center;padding:4px;border-radius:10px;background:var(--card);transition:background .15s,color .15s}
+.set{display:grid;grid-template-columns:20px minmax(0,1.35fr) minmax(0,1fr) 44px;gap:6px;align-items:center;padding:4px 0;background:var(--bg)}
 .set .n{font-weight:600;color:var(--mute);display:flex;flex-direction:column;align-items:center;line-height:1.1}
-.heads{display:grid;grid-template-columns:20px minmax(0,1.35fr) minmax(0,1fr) 44px;gap:6px;font-size:13px;color:var(--mute);margin-top:6px;padding:0 4px}
+.heads{display:grid;grid-template-columns:20px minmax(0,1.35fr) minmax(0,1fr) 44px;gap:6px;font-size:13px;color:var(--mute);margin-top:6px}
 .heads span{text-align:center}
 .sets{display:grid;gap:4px;margin-top:4px}
 .step{display:grid;grid-template-columns:30px minmax(0,1fr) 30px;border:1.5px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg)}
 .step:focus-within{border-color:var(--ink)}
 .step button{border:0;background:none;min-height:44px;padding:0;font-size:22px;line-height:1;color:var(--mute);cursor:pointer;touch-action:manipulation}
 .step button:active{background:var(--line)}
-.step input{border:0;border-radius:0;background:none;min-height:44px;padding:0 2px;width:100%;text-align:center;font:700 20px "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.step input{border:0;border-radius:0;background:none;min-height:44px;padding:0 2px;width:100%;text-align:center;font:700 18px Barlow,sans-serif;font-variant-numeric:tabular-nums}
 .step input:focus-visible{outline:none}
 .ck{min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--mute);font-size:20px;font-weight:700;cursor:pointer;touch-action:manipulation}
 .set.done .ck{background:var(--ink);border-color:var(--ink);color:var(--bg)}
-.set.done .step{background:var(--card);border-color:var(--line)}
+.set.done .step{border-color:var(--line)}
 .set.done .step input,.set.done .step button,.set.done .n{color:var(--mute)}
 .set.done .step input{font-weight:600}
 .prt{margin-top:2px;padding:1px 2px;border-radius:4px;background:var(--ink);color:var(--bg);font:800 9px/1.2 Barlow,sans-serif;letter-spacing:.04em}
@@ -128,7 +129,7 @@ main.wrap{padding-bottom:calc(max(6px,env(safe-area-inset-bottom) - 8px) + 90px)
 .x{background:none;border:0;min-height:44px;color:var(--mute);font-size:22px;cursor:pointer;border-radius:8px}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .chip{border:1.5px solid var(--line);background:none;border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer;font-weight:500}
-.add{margin-top:18px;border-top:1px solid var(--line);padding-top:16px}
+.add{margin-top:8px;border-top:1px solid var(--line);padding-top:20px}
 .add input{flex:1 1 200px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--red);color:var(--on);padding:12px 18px;border-radius:12px;box-shadow:0 8px 24px #0005;max-width:92vw;opacity:0;pointer-events:none;transition:opacity .25s}
 .toast.on{opacity:1}
@@ -158,10 +159,22 @@ main.wrap{padding-bottom:calc(max(6px,env(safe-area-inset-bottom) - 8px) + 90px)
   </section>
 
 <style>
-.tag{display:flex;align-items:center;gap:10px;margin-top:14px;padding:10px 14px;border-radius:12px;background:var(--iron);color:#f1f1ef;font:700 20px "Barlow Condensed",sans-serif}
-.tag span{color:#6d7178}
+.cap{margin:0;font:600 12px/1.3 Barlow,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.mute{color:var(--mute)}
+.nextup{padding:4px 0 8px}
+.nextup .dayn{margin:10px 0 4px;font:700 clamp(48px,14vw,56px)/1 Barlow,sans-serif;letter-spacing:-.03em;overflow-wrap:anywhere}
+.nextup .dayn.sm{font-size:clamp(34px,10vw,40px)}
+.nextup p.mute{margin:0 0 22px;font-size:16px}
+.splits{margin-top:8px}
+.srow{display:flex;align-items:center;gap:10px;min-height:60px;border-bottom:1px solid var(--line)}
+.srow>div{flex:1;min-width:0}
+.srow .dn{display:block;font-weight:600;font-size:17px}
+.srow .mute{font-size:14px}
+.srow.head{min-height:52px;margin-top:28px;border-bottom:1px solid var(--line)}
+.srow.head:first-child{margin-top:12px}
+.srow.head b{flex:1;font-size:20px;font-weight:700;letter-spacing:-.01em}
 .day{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
-.day b{font:700 20px "Barlow Condensed",sans-serif}
+.day b{font:700 20px Barlow,sans-serif}
 .day p{margin:2px 0 0;font-size:14px;color:var(--mute)}
 .badge{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:var(--red);color:var(--on);font:600 12px Barlow,sans-serif;vertical-align:middle}
 .dayed{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
@@ -176,14 +189,14 @@ main.wrap{padding-bottom:calc(max(6px,env(safe-area-inset-bottom) - 8px) + 90px)
 .fbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 4px}
 .fpos{font:600 15px Barlow,sans-serif}
 .linkbtn.sm{min-height:40px;font-size:14px;font-weight:500}
-.ex.big{padding:16px;margin-top:4px;touch-action:pan-y}
-.ex.big h3{font-size:34px}
+.ex.big{padding:8px 0 0;border-top:0;background:var(--bg);touch-action:pan-y}
+.ex.big h3{font-size:34px;letter-spacing:-.02em}
 .ex.big .set,.ex.big .heads{grid-template-columns:20px minmax(0,1.35fr) minmax(0,1fr) 52px}
 .ex.big .step{grid-template-columns:34px minmax(0,1fr) 34px}
 .ex.big .step button,.ex.big .step input{min-height:54px}
 .ex.big .step input{font-size:20px;font-weight:700}
 .ex.big .ck{min-height:52px;font-size:22px}
-.fnav{display:grid;grid-template-columns:1fr 1.5fr;gap:10px;margin-top:14px}
+.fnav{display:grid;grid-template-columns:1fr 1.5fr;gap:10px;margin-top:20px}
 .fnav.one{grid-template-columns:1fr}
 .fnav .btn{min-height:52px;font-size:17px}
 .fnav .btn:disabled{opacity:.4;cursor:default}
@@ -194,8 +207,8 @@ main.wrap{padding-bottom:calc(max(6px,env(safe-area-inset-bottom) - 8px) + 90px)
 .dot.sq i{border-radius:2px}
 .dot[aria-current] i{outline:2px solid var(--ink);outline-offset:2px}
 .dot:focus-visible{outline:2px solid var(--ink)}
-.sumlist{margin-top:10px;display:grid;gap:6px}
-.sumrow{display:flex;align-items:center;gap:8px;width:100%;min-height:52px;padding:0 14px;border:0;border-radius:12px;background:var(--card);color:inherit;font:600 17px Barlow,sans-serif;text-align:left;cursor:pointer}
+.sumlist{margin-top:8px}
+.sumrow{display:flex;align-items:center;gap:8px;width:100%;min-height:56px;padding:0;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;font:600 17px Barlow,sans-serif;text-align:left;cursor:pointer}
 .sumrow .nm{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sumrow .sum{flex:1 1 auto;min-width:0;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 14px Barlow,sans-serif;color:var(--mute)}
 .okd.no{background:none;border:1.5px solid var(--line);color:transparent}
@@ -212,8 +225,8 @@ main.wrap{padding-bottom:calc(max(6px,env(safe-area-inset-bottom) - 8px) + 90px)
 
 <style>
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:16px 0}
-.stat{background:var(--card);border-radius:12px;padding:12px 14px}
-.stat b{display:block;font:700 30px "Barlow Condensed",sans-serif;white-space:nowrap}
+.stat{padding:0}
+.stat b{display:block;font:700 40px/1.1 Barlow,sans-serif;letter-spacing:-.02em;white-space:nowrap}
 .stat span{font-size:14px;color:var(--mute)}
 .legend{display:flex;gap:16px;font-size:14px;color:var(--mute);margin-bottom:6px;flex-wrap:wrap}
 .legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px;border-radius:2px}
@@ -221,10 +234,10 @@ table{width:100%;border-collapse:collapse;margin-top:10px}
 th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left}
 th{font-size:13px;color:var(--mute);font-weight:500}
 td.num,th.num{text-align:right;white-space:nowrap}
-h2{font-size:30px;margin-top:28px}
+h2{margin-top:44px;font:600 12px/1.3 Barlow,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
 .fig.vol{min-height:190px}
 .ptc{position:absolute;z-index:3;width:190px;padding:10px 12px;border-radius:12px;background:var(--ink);color:var(--bg);font-size:14px;line-height:1.35;box-shadow:0 8px 24px #0004}
-.ptc b{display:block;font:700 18px "Barlow Condensed",sans-serif}
+.ptc b{display:block;font:700 17px Barlow,sans-serif}
 .ptc button{position:absolute;top:2px;right:2px;width:36px;height:36px;border:0;background:none;color:inherit;font-size:20px;cursor:pointer}
 .hit{cursor:pointer}
 .hit:focus{outline:none}
@@ -233,44 +246,57 @@ h2{font-size:30px;margin-top:28px}
   <section id="v-progress" hidden>
     <div id="ovw"></div>
     <h2 id="byEx" style="margin-top:0">By exercise</h2>
-    <div class="row" style="margin-top:10px">
-      <label class="lab" for="pick">Exercise</label>
-      <select id="pick" style="flex:1 1 200px"></select>
-    </div>
+    <div class="chiprow" id="pick" role="group" aria-label="Exercise"></div>
     <div id="pBody"></div>
-    <h2>Personal records</h2>
-    <p class="hint">Best set for every exercise, ranked by estimated 1-rep max (Epley formula). 5-rep and 10-rep records are the heaviest weight you've done for at least that many reps.</p>
-    <div class="scroll"><table id="prs"></table></div>
+    <h2 id="recH">Records</h2>
+    <div id="prs"></div>
   </section>
 
 <style>
-.w{border-bottom:1px solid var(--line);padding:14px 0}
-.w h3{font-size:22px;flex:1}
-.w ul{margin:6px 0 0;padding:0;list-style:none;font-size:15px}
+.w{border-bottom:1px solid var(--line)}
+.hrow{display:flex;align-items:center;gap:10px;width:100%;min-height:64px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.hrow .d{font-weight:600;font-size:17px}
+.hrow .k{margin-left:8px;font-size:14px;color:var(--mute)}
+.hrow .v{margin-left:auto;font-size:15px;color:var(--mute);white-space:nowrap}
+.hrow:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.hbody{padding:0 0 14px}
+.hbody .row{gap:4px;margin-top:6px}
+.chiprow{display:flex;gap:8px;overflow-x:auto;margin:12px calc(-1 * max(4vw,16px)) 0;padding:2px max(4vw,16px) 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.chiprow::-webkit-scrollbar{display:none}
+.chiprow .chip{flex:none;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.big1{display:flex;align-items:baseline;gap:10px;margin-top:22px}
+.big1 b{font:700 clamp(56px,16vw,64px)/1 Barlow,sans-serif;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.big1 span{font-size:16px;color:var(--mute);font-weight:500}
+.sub1{margin:8px 0 18px;font-size:15px;color:var(--mute)}
+.rec{display:flex;align-items:center;gap:12px;min-height:62px;border-bottom:1px solid var(--line)}
+.rec .n{flex:1;min-width:0;font-weight:600;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rec .r{text-align:right;white-space:nowrap}
+.rec .r b{display:block;font-size:17px}
+.rec .r small{font-size:13px;color:var(--mute)}
+.w ul{margin:0;padding:0;list-style:none;font-size:15px}
 .w li{padding:2px 0}
 .w li span{color:var(--mute)}
 </style>
   <section id="v-settings" hidden>
+    <h2 style="margin-top:8px">General</h2>
     <div class="settings">
       <span class="lab" style="flex:1">Weight units</span>
       <div class="seg"><button data-act="setU" data-u="lb" aria-pressed="true">lb</button><button data-act="setU" data-u="kg" aria-pressed="false">kg</button></div>
     </div>
-    <p class="hint" style="margin-top:8px">Switches how every weight shows across FORMA. Past workouts convert automatically.</p>
     <div class="settings">
       <span class="lab" style="flex:1">Theme</span>
       <div class="seg" id="themeSeg"><button data-act="setT" data-t="auto" aria-pressed="true">Auto</button><button data-act="setT" data-t="light" aria-pressed="false">Light</button><button data-act="setT" data-t="dark" aria-pressed="false">Dark</button></div>
     </div>
-    <p class="hint" style="margin-top:8px">Auto matches your phone. Saved on this device.</p>
     <h2>Splits</h2>
     <div id="splitSet"></div>
     <h2>Backup</h2>
     <div class="settings">
-      <span class="lab" style="flex:1">Workouts and splits</span>
+      <span class="lab" style="flex:1">Backup file</span>
       <button class="btn ghost" data-act="export">Export</button>
       <button class="btn ghost" data-act="import">Import</button>
       <input type="file" id="importFile" accept="application/json,.json" hidden>
     </div>
-    <p class="hint" style="margin-top:8px">Your data lives only on this device. Export a backup file now and then. Importing merges the file into what's here; entries with the same ID are replaced.</p>
   </section>
   <section id="v-history" hidden>
     <div id="hist"></div>
@@ -301,7 +327,7 @@ let units=LS.get('lt-units','lb');
 let workouts=[];
 let draft=LS.get('lt-draft',null)||{date:today(),ex:[]};
 let store=null,pickName=null,toastT=null;
-let routines=[],editing=LS.get('lt-edit',null),freeOpen=false;
+let routines=[],editing=LS.get('lt-edit',null),freeOpen=false,splitsOpen=false,histOpen=new Set();
 try{localStorage.removeItem('lt-rest');localStorage.removeItem('lt-rest-def')}catch(e){}
 const TPL={
   'Push / Pull / Legs':{Push:['Bench Press|4|6-8','Overhead Press|3|8-10','Incline Dumbbell Press|3|8-12','Lateral Raise|3|12-15','Tricep Pushdown|3|10-12'],Pull:['Deadlift|3|5','Pull-up|3|6-10','Barbell Row|3|8-10','Lat Pulldown|3|10-12','Dumbbell Curl|3|10-12'],Legs:['Squat|4|6-8','Romanian Deadlift|3|8-10','Leg Press|3|10-12','Leg Curl|3|10-12','Calf Raise|4|12-15']},
@@ -346,13 +372,13 @@ function renderLog(){
   $('#rBody').hidden=busy&&!editing;$('#logArea').hidden=!!editing;$('#endBtns').hidden=!busy;
   if(editing){renderEditor();return}
   if(!busy)renderRoutines();
-  $('#dayTag').innerHTML=draft.split?`<div class="tag">${esc(draft.split.day)} <span>·</span> <small style="font:500 15px Barlow,sans-serif;color:#b9bcc2">${esc(draft.split.name)}</small></div>`:'';
+  $('#dayTag').innerHTML=draft.split?`<p class="cap" style="margin-bottom:14px">${esc(draft.split.day)} · ${esc(draft.split.name)}</p>`:'';
   const used=new Set(draft.ex.map(e=>e.name));
   $('#quick').innerHTML=(names().length?names().slice(0,8):PRESETS.slice(0,6)).filter(n=>!used.has(n)).map(n=>`<button class="chip" data-act="quick" data-n="${esc(n)}">+ ${esc(n)}</button>`).join('');
   const fo=focusOn();if(fo)draft.pos=Math.max(0,Math.min(+draft.pos||0,draft.ex.length));
   const atSum=fo&&draft.pos>=draft.ex.length;
-  $('#addBox').hidden=busy?(fo&&!atSum):!freeOpen;$('#endBtns').hidden=!busy||(fo&&!atSum);
-  if(!draft.ex.length){$('#exList').innerHTML=`<button class="linkbtn" data-act="free" aria-expanded="${freeOpen}">${freeOpen?'− ':'+ '}Log without a split</button>`+(freeOpen?`<p class="hint">Add exercises one at a time — tap a quick pick or type any name.</p>`:'');return}
+  $('#addBox').hidden=busy?(fo&&!atSum):!(freeOpen&&splitsOpen);$('#endBtns').hidden=!busy||(fo&&!atSum);
+  if(!draft.ex.length){$('#exList').innerHTML='';return}
   if(fo){$('#exList').innerHTML=focusHTML();return}
   const n=draft.ex.length;
   $('#exList').innerHTML=`<div class="fbar"><span class="fpos">${n} exercise${n===1?'':'s'}</span><button class="linkbtn sm" data-act="viewFocus">Focus mode</button></div>`+draft.ex.map((e,i)=>{
@@ -402,8 +428,8 @@ function focusHTML(){
     const done=draft.ex.filter(exDone).length,sets=draft.ex.reduce((a,e)=>a+e.sets.length,0),ck=draft.ex.reduce((a,e)=>a+e.sets.filter(s=>s.d).length,0);
     const prs=prList(draftEx(),draft.id);
     body=`<div class="stats" style="margin-top:6px"><div class="stat"><b>${done}/${n}</b><span>Exercises done</span></div><div class="stat"><b>${ck}/${sets}</b><span>Sets checked</span></div></div>
-      ${prs.length?`<h2 style="margin-top:6px">New PRs</h2><ul class="prl">${prs.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:'<p class="hint">No new PRs in this workout yet.</p>'}
-      <h2 style="margin-top:18px">Exercises</h2><div class="sumlist">${draft.ex.map((e,i)=>`<button class="sumrow" data-act="fGo" data-p="${i}"><span class="nm">${esc(e.name)}</span><span class="okd${exDone(e)?'':' no'}" aria-hidden="true">✓</span><span class="sum">${esc(summary(e))}</span></button>`).join('')}</div>`;
+      ${prs.length?`<h2 style="margin-top:32px">New PRs</h2><ul class="prl">${prs.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:'<p class="hint">No new PRs in this workout yet.</p>'}
+      <h2 style="margin-top:36px">Exercises</h2><div class="sumlist">${draft.ex.map((e,i)=>`<button class="sumrow" data-act="fGo" data-p="${i}"><span class="nm">${esc(e.name)}</span><span class="okd${exDone(e)?'':' no'}" aria-hidden="true">✓</span><span class="sum">${esc(summary(e))}</span></button>`).join('')}</div>`;
   }else body=cardHTML(draft.ex[p],p,true);
   const nav=atSum?`<div class="fnav one"><button class="btn" data-act="fBack">Back</button></div>`
     :`<div class="fnav"><button class="btn" data-act="fBack"${p===0?' disabled':''}>Back</button><button class="btn main" data-act="fNext">${p===n-1?'Review &amp; finish':'Next'}</button></div>`;
@@ -492,7 +518,7 @@ async function finish(){
   if(draft.dur>0)w.dur=draft.dur;
   const prs=prList(ex,w.id).map(esc);
   $('#finishBtn').disabled=true;
-  try{await store.save(w);draft={date:today(),ex:[],view:draft.view};freeOpen=false;saveDraft();renderLog();
+  try{await store.save(w);draft={date:today(),ex:[],view:draft.view};freeOpen=false;splitsOpen=false;saveDraft();renderLog();
     toast(prs.length?`Saved. <b>New PR${prs.length>1?'s':''}:</b> ${prs.join(' · ')}`:'Workout saved.');
   }catch(err){toast('Couldn’t save — your workout is still here. Try again.')}
   $('#finishBtn').disabled=false;
@@ -501,15 +527,20 @@ async function finish(){
 /* ---------- routines ---------- */
 function renderRoutines(){
   if(editing){renderEditor();return}
-  const list=routines.map(r=>{const nd=nextDay(r);return `<div class="ex"><div class="row"><h3>${esc(r.name)}</h3>
-    <button class="btn" data-act="editR" data-s="${esc(r.id)}">Edit</button></div>
-    <p class="hint">${r.days.length} day${r.days.length===1?'':'s'} · rotates in order</p>
-    ${r.days.map((d,di)=>`<div class="day"><div><b>${esc(d.name)}</b>${di===nd?'<span class="badge">Next up</span>':''}
-      <p>${d.ex.length?d.ex.map(x=>esc(x.name)+' '+esc(x.sets)+'×'+esc(x.reps)).join(' · '):'No exercises yet'}</p></div>
-      <button class="btn${di===nd?' main':''}" data-act="start" data-s="${esc(r.id)}" data-d="${di}">Start</button></div>`).join('')}</div>`}).join('');
-  $('#rBody').innerHTML=(list?`<p class="hint">Tap Start on a day — it fills in your exercises, sets and last weights.</p>`+list:'<p class="empty">No splits yet. Tap “+ New split” to make one, or just log exercises below.</p>')+
-    `<details class="more"><summary>+ New split</summary><p class="hint">Start from a template or a blank split. You can rename days and swap exercises after.</p>
-    <div class="chips">${Object.keys(TPL).map(k=>`<button class="chip" data-act="newR" data-t="${esc(k)}">${esc(k)}</button>`).join('')}</div></details>`;
+  const recent=sorted().find(w=>w.split&&routines.some(r=>r.id===w.split.id));
+  const r=recent?routines.find(x=>x.id===recent.split.id):routines[0];
+  let top;
+  if(r&&r.days.length){const di=nextDay(r),d=r.days[di],n=d.ex.length;
+    top=`<div class="nextup"><p class="cap">Next up · ${esc(r.name)}</p><p class="dayn">${esc(d.name)}</p><p class="mute">${n} exercise${n===1?'':'s'}</p>
+      <button class="btn main big" data-act="start" data-s="${esc(r.id)}" data-d="${di}">Start</button></div>
+      <button class="linkbtn" data-act="splits" aria-expanded="${splitsOpen}" style="margin-top:6px">${splitsOpen?'Hide':'Change'}</button>`}
+  else top=`<div class="nextup"><p class="dayn sm">No splits yet</p><p class="mute">Make a split and Start fills in your exercises and last weights.</p>
+      ${splitsOpen?'':'<button class="btn main big" data-act="splits" aria-expanded="false">Make a split</button>'}</div>`;
+  const list=splitsOpen?`<div class="splits">${routines.map(r=>`<div class="srow head"><b>${esc(r.name)}</b><button class="btn" data-act="editR" data-s="${esc(r.id)}">Edit</button></div>`
+      +r.days.map((d,di)=>`<div class="srow"><div><span class="dn">${esc(d.name)}</span><span class="mute">${d.ex.length} exercise${d.ex.length===1?'':'s'}</span></div><button class="btn" data-act="start" data-s="${esc(r.id)}" data-d="${di}">Start</button></div>`).join('')).join('')}
+    <h2>New split</h2><div class="chips">${Object.keys(TPL).map(k=>`<button class="chip" data-act="newR" data-t="${esc(k)}">${esc(k)}</button>`).join('')}</div>
+    <button class="linkbtn" data-act="free" aria-expanded="${freeOpen}" style="margin-top:18px">${freeOpen?'− ':'+ '}Log without a split</button></div>`:'';
+  $('#rBody').innerHTML=top+list;
 }
 function renderEditor(){
   const r=editing;
@@ -522,7 +553,7 @@ function renderEditor(){
       <input class="c" inputmode="numeric" data-rf="sets" data-d="${di}" data-k="${k}" value="${esc(x.sets)}" aria-label="Sets">
       <input class="c" data-rf="reps" data-d="${di}" data-k="${k}" value="${esc(x.reps)}" placeholder="8-12" aria-label="Reps">
       <button class="x" data-act="rmRex" data-d="${di}" data-k="${k}" aria-label="Remove exercise">−</button></div>`).join('')}
-    <div class="row" style="margin-top:8px"><button class="btn" data-act="addRex" data-d="${di}">+ Add exercise</button></div></div>`).join('')}
+    <div class="row" style="margin-top:8px"><button class="btn" style="padding-left:0" data-act="addRex" data-d="${di}">+ Add exercise</button></div></div>`).join('')}
   <div class="row" style="margin-top:14px"><button class="btn" data-act="addDay">+ Add day</button></div></div>
   <div class="row" style="margin-top:16px"><button class="btn main" data-act="saveR" style="flex:1">Save split</button><button class="btn ghost" data-act="cancelR">Cancel</button></div>`;
 }
@@ -563,9 +594,9 @@ function weekVol(){
   return out;
 }
 function renderOverview(){
-  const box=$('#ovw');$('#byEx').style.marginTop=workouts.length?'':'0';
+  const box=$('#ovw');$('#byEx').style.marginTop=workouts.length?'':'8px';
   if(!workouts.length){box.innerHTML='';return}
-  box.innerHTML=`<h2 style="margin-top:0">Weekly volume</h2><p class="hint">Weight × reps, all exercises, last 8 weeks (${units}).</p>
+  box.innerHTML=`<h2 style="margin-top:8px">Weekly volume · ${units}</h2>
     <div class="fig vol"><svg id="volChart" role="img" aria-label="Weekly volume bar chart"></svg></div>`;
   drawVol();
 }
@@ -591,23 +622,21 @@ function showPoint(i){
 function renderProgress(){
   renderOverview();
   const ns=names();
-  if(!ns.length){$('#pick').innerHTML='';$('#pBody').innerHTML='<p class="empty">Save a workout and your progress charts show up here.</p>';$('#prs').innerHTML='';return}
+  $('#recH').hidden=!ns.length;
+  if(!ns.length){$('#pick').innerHTML='';$('#pBody').innerHTML='<p class="empty">Save a workout and your progress shows up here.</p>';$('#prs').innerHTML='';return}
   if(!ns.includes(pickName))pickName=ns[0];
-  $('#pick').innerHTML=ns.map(n=>`<option${n===pickName?' selected':''}>${esc(n)}</option>`).join('');
+  $('#pick').innerHTML=ns.map(n=>`<button class="chip" data-act="pick" data-n="${esc(n)}" aria-pressed="${n===pickName}">${esc(n)}</button>`).join('');
+  const sel=$('#pick .chip[aria-pressed=true]');if(sel){const c=$('#pick');const l=sel.offsetLeft-c.offsetLeft,rr=l+sel.offsetWidth;if(l<c.scrollLeft||rr>c.scrollLeft+c.clientWidth)c.scrollLeft=l-16}
   const s=series(pickName),first=s[0],last=s[s.length-1];
-  const bestE=Math.max(...s.map(p=>p.e)),bestT=Math.max(...s.map(p=>p.top));
-  const ch=last.e-first.e;
-  $('#pBody').innerHTML=`<div class="stats">
-    <div class="stat"><b>${show(bestE)} ${units}</b><span>Best est. 1RM</span></div>
-    <div class="stat"><b>${show(bestT)} ${units}</b><span>Heaviest weight</span></div>
-    <div class="stat"><b>${s.length>1?(ch>=0?'+':'')+show(ch)+' '+units:'—'}</b><span>1RM change since first</span></div>
-    <div class="stat"><b>${s.length}</b><span>Sessions logged</span></div>
-    ${[5,10].map(n=>{const p=repBest(pickName,n);return `<div class="stat"><b>${p?show(p.w)+' '+units:'—'}</b><span>${n}-rep PR${p?' · '+esc(dt(p.d).toLocaleDateString(undefined,{month:'short',day:'numeric'})):''}</span></div>`}).join('')}</div>
+  const bestE=Math.max(...s.map(p=>p.e)),ch=last.e-first.e;
+  const p5=repBest(pickName,5),p10=repBest(pickName,10);
+  const sub=[s.length>1?`${ch>=0?'+':'−'}${show(Math.abs(ch))} ${units} since first`:'First session',p5?`5-rep ${show(p5.w)} ${units}`:'',p10?`10-rep ${show(p10.w)} ${units}`:''].filter(Boolean).join(' · ');
+  $('#pBody').innerHTML=`<div class="big1"><b>${show(bestE)}</b><span>${units} est. 1RM</span></div><p class="sub1">${sub}</p>
     <div class="legend"><span><i style="background:var(--red)"></i>Est. 1-rep max</span><span><i style="background:repeating-linear-gradient(90deg,var(--blue) 0 5px,transparent 5px 8px)"></i>Heaviest set weight</span></div>
     <div class="fig"><svg id="chart" role="img" aria-label="${esc(pickName)} progress chart"></svg></div>`;
   drawChart();
-  const rows=ns.map(n=>{let b=null;for(const w of workouts)for(const e of w.ex)if(e.name===n)for(const st of e.sets){const v=conv(e1rm(st.w,st.r),w.u);if(!b||v>b.v)b={v,w:conv(st.w,w.u),r:st.r,d:w.date}}return {n,...b}}).sort((a,b)=>b.v-a.v);
-  $('#prs').innerHTML=`<tr><th>Exercise</th><th class="num">Best set</th><th class="num">Est. 1RM</th><th class="num">5-rep</th><th class="num">10-rep</th></tr>`+rows.map(r=>{const p5=repBest(r.n,5),p10=repBest(r.n,10);return `<tr><td>${esc(r.n)}</td><td class="num">${show(r.w)} × ${r.r}</td><td class="num"><b>${show(r.v)}</b></td><td class="num">${p5?show(p5.w):'—'}</td><td class="num">${p10?show(p10.w):'—'}</td></tr>`}).join('');
+  const rows=ns.map(n=>{let b=0;for(const w of workouts)for(const e of w.ex)if(e.name===n)for(const st of e.sets)b=Math.max(b,conv(e1rm(st.w,st.r),w.u));return {n,v:b}}).sort((a,b)=>b.v-a.v);
+  $('#prs').innerHTML=rows.map(r=>{const a=repBest(r.n,5),b=repBest(r.n,10);return `<div class="rec"><span class="n">${esc(r.n)}</span><div class="r"><b>${show(r.v)} ${units}</b><small>5-rep ${a?show(a.w):'—'} · 10-rep ${b?show(b.w):'—'}</small></div></div>`}).join('');
 }
 function drawChart(){
   const s=$('#chart');if(!s||!pickName)return;
@@ -631,22 +660,22 @@ function drawChart(){
 const ro=new ResizeObserver(()=>{drawChart();drawVol()});ro.observe(document.body);
 
 /* ---------- history ---------- */
+const fmtShort=s=>{const d=dt(s);return d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',...(d.getFullYear()!==new Date().getFullYear()?{year:'numeric'}:{})})};
 function renderHistory(){
   const ws=sorted();
-  if(!ws.length){$('#hist').innerHTML='<p class="empty">No workouts yet. Log one and it lands here.</p>';return}
+  if(!ws.length){$('#hist').innerHTML='<p class="empty">No workouts yet.</p>';return}
   $('#hist').innerHTML=ws.map(w=>{
-    const vol=w.ex.reduce((a,e)=>a+e.sets.reduce((b,s)=>b+conv(s.w,w.u)*s.r,0),0);
-    return `<div class="sw" style="border-radius:0"><button class="swdel" style="border-radius:0" data-act="delNow" data-id="${esc(w.id)}" aria-label="Delete workout from ${esc(fmtDate(w.date))}">Delete</button><div class="w swf"><div class="row"><h3>${esc(fmtDate(w.date))}${w.split?`<span class="badge">${esc(w.split.day)}</span>`:''}</h3>
-      <button class="btn" data-act="edit" data-id="${esc(w.id)}">Edit</button>
-      <button class="btn ghost" data-act="del" data-id="${esc(w.id)}">Delete</button></div>
-      <ul>${w.ex.map(e=>`<li><b>${esc(e.name)}</b> <span>${e.sets.map(s=>show(conv(s.w,w.u))+'×'+s.r).join(', ')}</span>${e.note?`<div class="prevnote" style="margin:2px 0 0">${esc(e.note)}</div>`:''}</li>`).join('')}</ul>
-      <p class="hint" style="margin-top:6px">Total volume ${Math.round(vol).toLocaleString()} ${units}</p></div></div>`;
+    const vol=w.ex.reduce((a,e)=>a+e.sets.reduce((b,s)=>b+conv(s.w,w.u)*s.r,0),0),op=histOpen.has(w.id);
+    return `<div class="sw" style="border-radius:0"><button class="swdel" style="border-radius:0" data-act="delNow" data-id="${esc(w.id)}" aria-label="Delete workout from ${esc(fmtDate(w.date))}">Delete</button><div class="w swf">
+      <button class="hrow" data-act="hx" data-id="${esc(w.id)}" aria-expanded="${op}"><span class="d">${esc(fmtShort(w.date))}</span>${w.split?`<span class="k">${esc(w.split.day)}</span>`:''}<span class="v">${Math.round(vol).toLocaleString()} ${units}</span></button>
+      ${op?`<div class="hbody"><ul>${w.ex.map(e=>`<li><b>${esc(e.name)}</b> <span>${e.sets.map(s=>show(conv(s.w,w.u))+'×'+s.r).join(', ')}</span>${e.note?`<div class="prevnote" style="margin:2px 0 0">${esc(e.note)}</div>`:''}</li>`).join('')}</ul>
+      <div class="row"><button class="btn" style="padding-left:0" data-act="edit" data-id="${esc(w.id)}">Edit</button><button class="btn ghost" data-act="del" data-id="${esc(w.id)}">Delete</button></div></div>`:''}</div></div>`;
   }).join('');
 }
 
 /* ---------- routing & events ---------- */
 function renderSettings(){
-  $('#splitSet').innerHTML=routines.length?routines.map(r=>`<div class="settings"><span style="flex:1;font-weight:600">${esc(r.name)}</span><button class="btn ghost" data-act="delR" data-s="${esc(r.id)}">Delete</button></div>`).join('')+'<p class="hint" style="margin-top:8px">Deleting a split keeps your past workouts.</p>':'<p class="hint">No splits yet. Make one from the Workout tab.</p>';
+  $('#splitSet').innerHTML=routines.length?routines.map(r=>`<div class="settings"><span style="flex:1;font-weight:500">${esc(r.name)}</span><button class="btn ghost" data-act="delR" data-s="${esc(r.id)}">Delete</button></div>`).join(''):'<p class="empty">No splits yet.</p>';
 }
 function syncSeg(){const th=LS.get('lt-theme','auto');document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.u?x.dataset.u===units:x.dataset.t===th)))}
 function render(){
@@ -724,7 +753,6 @@ let lastTab=null,tabDrag=null;
   requestAnimationFrame(()=>requestAnimationFrame(()=>nav.classList.remove('init')));
 })();
 window.addEventListener('hashchange',render);
-$('#pick').addEventListener('change',e=>{pickName=e.target.value;renderProgress()});
 $('#exName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addEx(e.target.value);e.target.value=''}});
 document.addEventListener('input',e=>{
   const rf=e.target.dataset.rf;
@@ -779,6 +807,9 @@ document.addEventListener('click',e=>{
     const old=units;units=b.dataset.u;LS.set('lt-units',units);syncSeg();
     draft.ex.forEach(x=>x.sets.forEach(s=>{if(+s.w>0)s.w=String(show(conv(+s.w,old)))}));saveDraft();render()}
   else if(a==='free'){freeOpen=!freeOpen;renderLog();if(freeOpen)$('#exName').focus()}
+  else if(a==='splits'){splitsOpen=!splitsOpen;if(!splitsOpen)freeOpen=false;renderLog()}
+  else if(a==='pick'){pickName=b.dataset.n;renderProgress()}
+  else if(a==='hx'){const id=b.dataset.id;histOpen.has(id)?histOpen.delete(id):histOpen.add(id);renderHistory();const h=document.querySelector(`.hrow[data-id="${CSS.escape(id)}"]`);if(h)h.focus()}
   else if(a==='finish')finish();
   else if(a==='export')exportData();
   else if(a==='import')$('#importFile').click();
