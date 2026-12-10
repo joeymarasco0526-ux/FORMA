@@ -1171,7 +1171,7 @@ document.addEventListener('click',e=>{
    when the connection comes back. */
 const DEV_SUPA=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&localStorage.getItem('lt-dev-supa');
 const SUPA_URL=DEV_SUPA||'https://hmrdnzzwsgtspzchfiht.supabase.co';
-const SUPA_KEY=DEV_SUPA?'dev':'__SUPA_ANON_KEY__'; // public "anon" key: safe in the app, Row Level Security guards the data
+const SUPA_KEY=DEV_SUPA?'dev':'sb_publishable_z_5T8854RfD7R62KEnC8UA_-o3ntFcJ'; // public key: safe in the app, Row Level Security guards the data
 const ACCOUNTS=!!SUPA_KEY&&!SUPA_KEY.startsWith('__');
 let auth=LS.get('lt-auth',null);   // {access_token,refresh_token,expires_at,user:{id,email},username}
 let sync=LS.get('lt-sync',null);   // {uid,last,first,dirty:{key:1},mod:{key:ms}}
