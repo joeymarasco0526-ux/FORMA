@@ -53,7 +53,6 @@ button,input,select{font:inherit;color:inherit}
 .tabs a svg{width:22px;height:22px}
 .tabs a[aria-current=page]{background:var(--ink);color:var(--bg)}
 .settings{background:var(--card);border-radius:14px;padding:14px;margin-top:16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-#restSeg button{padding:0 11px}
 .seg{display:inline-flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
 .seg button{border:0;background:none;min-height:40px;padding:0 18px;font-weight:600;cursor:pointer;color:var(--mute)}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
@@ -112,19 +111,8 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .clock{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:baseline;padding:8px 0;background:var(--bg);border-bottom:1px solid var(--line)}
 .clock[hidden]{display:none}
 .clock b{font:700 28px "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
-.rest{position:fixed;z-index:25;left:50%;transform:translateX(-50%);bottom:calc(86px + env(safe-area-inset-bottom));width:min(calc(100% - 28px),420px);background:var(--iron);border:1px solid #2b2d31;border-radius:22px;color:#f1f1ef;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:8px 10px}
-.rest>div{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:8px}
-.ring{position:relative;width:52px;height:52px;flex:none}
-.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
-.ring circle{fill:none;stroke-width:5}
-.ring b{position:absolute;inset:0;display:grid;place-items:center;font:700 15px "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
-.rest .lbl{flex:1;font:600 15px Barlow,sans-serif;color:#b9bcc2}
-.rb{min-height:44px;min-width:52px;padding:0 10px;border:1px solid #3a3d42;border-radius:10px;background:none;color:inherit;font-weight:600;cursor:pointer;touch-action:manipulation}
-.rb.main{background:#f1f1ef;color:#121315;border-color:#f1f1ef}
 main.wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
-body.resting main.wrap{padding-bottom:calc(190px + env(safe-area-inset-bottom))!important}
 .toast{bottom:calc(92px + env(safe-area-inset-bottom))!important;z-index:40}
-body.resting .toast{bottom:calc(166px + env(safe-area-inset-bottom))!important}
 .sw{position:relative;overflow:hidden;border-radius:10px}
 .swdel{position:absolute;top:0;right:0;bottom:0;width:88px;border:0;border-radius:0 10px 10px 0;background:var(--ink);color:var(--bg);font-weight:700;cursor:pointer}
 .sw:not(.act) .swdel:not(:focus){opacity:0}
@@ -218,14 +206,6 @@ th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left}
 th{font-size:13px;color:var(--mute);font-weight:500}
 td.num,th.num{text-align:right;white-space:nowrap}
 h2{font-size:30px;margin-top:28px}
-.cal{display:grid;grid-template-columns:16px repeat(12,minmax(0,1fr));gap:3px;margin-top:8px;font-size:11px;color:var(--mute)}
-.cal .m{grid-row:1;white-space:nowrap;overflow:visible;line-height:16px}
-.cal .dl{grid-column:1;line-height:1;align-self:center}
-.cal i{display:block;aspect-ratio:1;border-radius:4px;background:var(--line)}
-.cal i.on{background:var(--ink)}
-.cal i.fut{background:none}
-.cal i.today{outline:2px solid var(--ink);outline-offset:-2px}
-.cal i.on.today{outline-color:var(--mute)}
 .fig.vol{min-height:190px}
 .ptc{position:absolute;z-index:3;width:190px;padding:10px 12px;border-radius:12px;background:var(--ink);color:var(--bg);font-size:14px;line-height:1.35;box-shadow:0 8px 24px #0004}
 .ptc b{display:block;font:700 18px "Barlow Condensed",sans-serif}
@@ -266,11 +246,6 @@ h2{font-size:30px;margin-top:28px}
       <div class="seg" id="themeSeg"><button data-act="setT" data-t="auto" aria-pressed="true">Auto</button><button data-act="setT" data-t="light" aria-pressed="false">Light</button><button data-act="setT" data-t="dark" aria-pressed="false">Dark</button></div>
     </div>
     <p class="hint" style="margin-top:8px">Auto matches your phone. Saved on this device.</p>
-    <div class="settings">
-      <span class="lab" style="flex:1">Default rest time</span>
-      <div class="seg" id="restSeg"><button data-act="setRest" data-rs="60">60s</button><button data-act="setRest" data-rs="90">90s</button><button data-act="setRest" data-rs="120">2:00</button><button data-act="setRest" data-rs="180">3:00</button><button data-act="setRest" data-rs="300">5:00</button></div>
-    </div>
-    <p class="hint" style="margin-top:8px">The rest timer starts when you check off a set.</p>
     <h2>Splits</h2>
     <div id="splitSet"></div>
     <h2>Backup</h2>
@@ -294,13 +269,6 @@ h2{font-size:30px;margin-top:28px}
   <a href="#settings" data-tab="settings"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Settings</span></a>
 </nav>
 <div class="toast" id="toast" role="status"></div>
-<div class="rest" id="rest" hidden><div>
-  <div class="ring" aria-hidden="true"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="22" stroke="#3a3d42"/><circle id="ringP" cx="26" cy="26" r="22" stroke="#f1f1ef" stroke-linecap="round" stroke-dasharray="138.2" stroke-dashoffset="0"/></svg><b id="restT" role="timer" aria-label="Rest time left">2:00</b></div>
-  <span class="lbl">Rest</span>
-  <button class="rb" data-act="restMinus" aria-label="Take 30 seconds off">−30s</button>
-  <button class="rb" data-act="restPlus" aria-label="Add 30 seconds">+30s</button>
-  <button class="rb main" data-act="restSkip">Skip</button>
-</div></div>
 
 <script>
 {
@@ -317,8 +285,7 @@ let workouts=[];
 let draft=LS.get('lt-draft',null)||{date:today(),ex:[]};
 let store=null,pickName=null,toastT=null;
 let routines=[],editing=LS.get('lt-edit',null),freeOpen=false;
-let restDef=LS.get('lt-rest-def',120),rest=LS.get('lt-rest',null),actx=null;
-if(rest&&!(rest.end>Date.now()))rest=null;
+try{localStorage.removeItem('lt-rest');localStorage.removeItem('lt-rest-def')}catch(e){}
 const TPL={
   'Push / Pull / Legs':{Push:['Bench Press|4|6-8','Overhead Press|3|8-10','Incline Dumbbell Press|3|8-12','Lateral Raise|3|12-15','Tricep Pushdown|3|10-12'],Pull:['Deadlift|3|5','Pull-up|3|6-10','Barbell Row|3|8-10','Lat Pulldown|3|10-12','Dumbbell Curl|3|10-12'],Legs:['Squat|4|6-8','Romanian Deadlift|3|8-10','Leg Press|3|10-12','Leg Curl|3|10-12','Calf Raise|4|12-15']},
   'Upper / Lower':{Upper:['Bench Press|4|6-8','Barbell Row|4|6-8','Overhead Press|3|8-10','Lat Pulldown|3|10-12','Dumbbell Curl|2|10-12','Tricep Pushdown|2|10-12'],Lower:['Squat|4|6-8','Romanian Deadlift|3|8-10','Leg Press|3|10-12','Leg Curl|3|10-12','Calf Raise|3|12-15']},
@@ -452,14 +419,7 @@ function celebrate(){
 }
 /* ---------- timers ---------- */
 const mmss=sec=>{sec=Math.max(0,Math.floor(sec));const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),x=String(sec%60).padStart(2,'0');return h?h+':'+String(m).padStart(2,'0')+':'+x:m+':'+x};
-function unlockAudio(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(e){}}
-function beep(){if(!actx)return;try{const t=actx.currentTime;[0,.25].forEach(o=>{const os=actx.createOscillator(),g=actx.createGain();os.type='sine';os.frequency.value=880;os.connect(g);g.connect(actx.destination);g.gain.setValueAtTime(.0001,t+o);g.gain.exponentialRampToValueAtTime(.35,t+o+.02);g.gain.exponentialRampToValueAtTime(.0001,t+o+.2);os.start(t+o);os.stop(t+o+.22)})}catch(e){}}
-function startRest(sec){rest={end:Date.now()+sec*1000,total:sec};LS.set('lt-rest',rest);tick()}
-function stopRest(){rest=null;LS.set('lt-rest',null);tick()}
 function tick(){
-  if(rest&&rest.end<=Date.now()){rest=null;LS.set('lt-rest',null);try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}beep();toast('Rest over. Next set.')}
-  const bar=$('#rest');bar.hidden=!rest;document.body.classList.toggle('resting',!!rest);
-  if(rest){const left=(rest.end-Date.now())/1000;$('#restT').textContent=mmss(Math.ceil(left));$('#ringP').style.strokeDashoffset=String(138.2*(1-Math.min(1,left/rest.total)))}
   const c=$('#clock');if(!c.hidden&&draft.start)$('#clockT').textContent=mmss((Date.now()-draft.start)/1000);
 }
 setInterval(tick,250);
@@ -486,7 +446,7 @@ async function finish(){
       const pr=repBest(e.name,n,w.id);if(pr&&Math.max(...cur)>pr.w+0.01)prs.push(`${esc(e.name)} ${n}-rep ${show(Math.max(...cur))} ${units}`)}
   }
   $('#finishBtn').disabled=true;
-  try{await store.save(w);draft={date:today(),ex:[]};freeOpen=false;saveDraft();stopRest();renderLog();
+  try{await store.save(w);draft={date:today(),ex:[]};freeOpen=false;saveDraft();renderLog();
     toast(prs.length?`Saved. <b>New PR${prs.length>1?'s':''}:</b> ${prs.join(' · ')}`:'Workout saved.');if(prs.length)celebrate();
   }catch(err){toast('Couldn’t save — your workout is still here. Try again.')}
   $('#finishBtn').disabled=false;
@@ -559,24 +519,7 @@ function weekVol(){
 function renderOverview(){
   const box=$('#ovw');$('#byEx').style.marginTop=workouts.length?'':'0';
   if(!workouts.length){box.innerHTML='';return}
-  const days=new Map();for(const w of workouts)days.set(w.date,(days.get(w.date)||0)+1);
-  const td=new Date(),tk=ymd(td),m0=monday(td),start=addDays(m0,-77);
-  const weeks=new Set(workouts.map(w=>ymd(monday(dt(w.date)))));
-  let wk=m0,streak=0;if(!weeks.has(ymd(wk)))wk=addDays(wk,-7);while(weeks.has(ymd(wk))){streak++;wk=addDays(wk,-7)}
-  let cells='',months='',n12=0,lastM=-1;
-  for(let c=0;c<12;c++){const ws=addDays(start,7*c);
-    const md=[0,1,2,3,4,5,6].map(r=>addDays(ws,r)).find(d=>d.getDate()===1);
-    const mo=c===0?ws.getMonth():md?md.getMonth():-1;
-    if(mo>=0&&mo!==lastM){months+=`<span class="m" style="grid-column:${c+2}">${(c===0?ws:md).toLocaleDateString(undefined,{month:'short'})}</span>`;lastM=mo}
-    for(let r=0;r<7;r++){const d=addDays(ws,r),k=ymd(d),cnt=days.get(k)||0,fut=k>tk;if(cnt&&!fut)n12+=cnt;
-      cells+=`<i style="grid-column:${c+2};grid-row:${r+2}" class="${cnt?'on':''}${fut?' fut':''}${k===tk?' today':''}" title="${esc(d.toLocaleDateString(undefined,{month:'short',day:'numeric'}))}${cnt?' · trained':''}"></i>`}}
-  const dl=['M','','W','','F','',''].map((t,r)=>t?`<span class="dl" style="grid-row:${r+2}">${t}</span>`:'').join('');
-  box.innerHTML=`<h2 style="margin-top:0">Training</h2><div class="stats" style="margin-top:12px">
-    <div class="stat"><b>${streak} wk${streak===1?'':'s'}</b><span>Current streak</span></div>
-    <div class="stat"><b>${n12}</b><span>Workouts, last 12 weeks</span></div></div>
-    <div class="cal" role="img" aria-label="Training days over the last 12 weeks: ${n12} workouts">${months}${dl}${cells}</div>
-    <p class="hint" style="margin-top:6px">Filled squares are days you trained. A streak counts weeks in a row with at least one workout.</p>
-    <h2>Weekly volume</h2><p class="hint">Weight × reps, all exercises, last 8 weeks (${units}).</p>
+  box.innerHTML=`<h2 style="margin-top:0">Weekly volume</h2><p class="hint">Weight × reps, all exercises, last 8 weeks (${units}).</p>
     <div class="fig vol"><svg id="volChart" role="img" aria-label="Weekly volume bar chart"></svg></div>`;
   drawVol();
 }
@@ -659,7 +602,7 @@ function renderHistory(){
 function renderSettings(){
   $('#splitSet').innerHTML=routines.length?routines.map(r=>`<div class="settings"><span style="flex:1;font-weight:600">${esc(r.name)}</span><button class="btn ghost" data-act="delR" data-s="${esc(r.id)}">Delete</button></div>`).join('')+'<p class="hint" style="margin-top:8px">Deleting a split keeps your past workouts.</p>':'<p class="hint">No splits yet. Make one from the Workout tab.</p>';
 }
-function syncSeg(){const th=LS.get('lt-theme','auto');document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.u?x.dataset.u===units:x.dataset.rs?+x.dataset.rs===restDef:x.dataset.t===th)))}
+function syncSeg(){const th=LS.get('lt-theme','auto');document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.u?x.dataset.u===units:x.dataset.t===th)))}
 function render(){
   const T=['log','progress','history','settings'];
   const tab=T.includes(location.hash.slice(1))?location.hash.slice(1):'log';
@@ -727,13 +670,9 @@ document.addEventListener('click',e=>{
     const inp=document.querySelector(`input[data-f="${f}"][data-i="${i}"][data-j="${b.dataset.j}"]`);if(inp)inp.value=s[f];saveDraft();refreshPR(i)}
   else if(a==='ck'){const s=draft.ex[i]&&draft.ex[i].sets[+b.dataset.j];if(!s)return;s.d=!s.d;saveDraft();
     const row=b.closest('.set');row.classList.toggle('done',s.d);b.setAttribute('aria-pressed',String(s.d));
-    if(s.d){b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');unlockAudio();startRest(restDef)}}
-  else if(a==='restPlus'&&rest){rest.end+=30000;rest.total+=30;LS.set('lt-rest',rest);tick()}
-  else if(a==='restMinus'&&rest){rest.end-=30000;if(rest.end<=Date.now())stopRest();else{LS.set('lt-rest',rest);tick()}}
-  else if(a==='restSkip')stopRest();
+    if(s.d){b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')}}
   else if(a==='delNow'){store&&store.del(b.dataset.id).then(()=>toast('Workout deleted.')).catch(()=>toast('Couldn’t delete — try again.'))}
   else if(a==='ptClose'){b.closest('.ptc').remove();document.querySelectorAll('#chart .sel').forEach(n=>n.remove())}
-  else if(a==='setRest'){restDef=+b.dataset.rs;LS.set('lt-rest-def',restDef);syncSeg()}
   else if(a==='setT'){const t=b.dataset.t;LS.set('lt-theme',t);if(t==='auto')delete document.documentElement.dataset.ft;else document.documentElement.dataset.ft=t;syncSeg();setTimeout(drawChart,0)}
   else if(a==='setU'&&b.dataset.u!==units){
     const old=units;units=b.dataset.u;LS.set('lt-units',units);syncSeg();
