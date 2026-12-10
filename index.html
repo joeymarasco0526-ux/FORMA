@@ -170,6 +170,17 @@ html:has(.auth:not([hidden])){overflow:hidden}
 .frhint,.frempty{margin:10px 16px;color:var(--mute);font-size:14px;line-height:1.4}
 .frhint{font-size:13px}
 .lpmenu{z-index:85}
+.crash{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:24px;background:var(--bg);color:var(--ink)}
+.crashcard{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;max-width:360px;text-align:center}
+.crashcard h2{margin:8px 0 0;font:700 24px/1.2 var(--head)}
+.crashcard p{margin:0;color:var(--mute);line-height:1.45}
+.crashcard .btn.big{margin-top:12px}
+.crashsm{font-size:13px}
+.pwwrap{position:relative;display:block}
+.pwwrap input{width:100%;padding-right:52px;box-sizing:border-box}
+.pweye{position:absolute;top:0;right:0;bottom:0;display:grid;place-items:center;width:48px;padding:0;border:0;background:none;color:var(--mute);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pweye:focus-visible{outline:2px solid var(--ink);outline-offset:-4px;border-radius:12px}
+.pwwrap[hidden]{display:none}
 .tgl{flex:none;position:relative;width:51px;height:31px;min-height:0;margin:0;padding:0;border:0;box-sizing:border-box;border-radius:16px;background:light-dark(#e9e9ea,#39393d);-webkit-appearance:none;appearance:none;cursor:pointer;transition:background .25s ease;-webkit-tap-highlight-color:transparent}
 .tgl::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.15),0 1px 1px rgba(0,0,0,.16);transition:transform .25s cubic-bezier(.3,1.2,.5,1)}
 .tgl:focus{background:light-dark(#e9e9ea,#39393d)}
@@ -283,7 +294,7 @@ main.wrap{padding-bottom:calc(max(6px,env(safe-area-inset-bottom) - 8px) + 90px)
     <div class="dots" id="dots" role="group" aria-label="Exercises" hidden></div>
     <div class="add" id="addBox">
       <div class="row">
-        <input id="exName" list="exOpts" placeholder="Add an exercise…" autocomplete="off">
+        <input id="exName" list="exOpts" placeholder="Add an exercise…" autocomplete="off" maxlength="60" data-cap="Names can be up to 60 characters.">
         <button class="btn" data-act="addEx">Add</button>
       </div>
       <div class="chips" id="quick"></div>
@@ -491,14 +502,59 @@ h2{margin-top:44px;font:700 20px/1.15 var(--head);letter-spacing:-.02em;color:va
 <input type="checkbox" switch id="hapt" class="hapt" tabindex="-1" aria-hidden="true"><label for="hapt" class="hapt" id="haptL" aria-hidden="true"></label>
 <div class="toast" id="toast" role="status"></div>
 <input type="file" id="meFile" accept="image/*" hidden>
+<script>
+// Safety net: if something unexpected breaks, show a calm screen with Reload
+// instead of a blank page. The workout in progress is saved first.
+(function(){
+  var shown=false;
+  function ignorable(r){
+    if(!r)return true;
+    if(typeof r.status==='number')return true;                       // a server answer, handled where it was asked
+    var m=String(r.message||r);
+    return r.name==='AbortError'||/Failed to fetch|Network ?error|Load failed|network connection|timed out|ResizeObserver loop|The operation was aborted/i.test(m);
+  }
+  window.formaCrash=function(err){
+    if(shown||ignorable(err))return;shown=true;
+    try{window.formaSaveDraft&&window.formaSaveDraft()}catch(x){}
+    var n=1;try{var c=JSON.parse(sessionStorage.getItem('lt-crash')||'{}');n=(Date.now()-(c.t||0)<300000?(c.n||0):0)+1;sessionStorage.setItem('lt-crash',JSON.stringify({n:n,t:Date.now()}))}catch(x){}
+    var show=function(){
+      var d=document.createElement('div');d.id='crash';d.className='crash';d.setAttribute('role','alertdialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','crashT');
+      d.innerHTML='<div class="crashcard"><p class="authwm" aria-hidden="true">FORMA</p><h2 id="crashT">Something went wrong</h2><p>Your workout in progress is saved on this phone. Reload to carry on.</p>'+
+        '<button class="btn main big" type="button" id="crashGo">Reload</button>'+
+        (n>1?'<button class="authlink" type="button" id="crashFresh">Still stuck? Load a fresh copy of the app</button><p class="crashsm">Your workouts stay on this phone.</p>':'')+'</div>';
+      document.body.appendChild(d);
+      document.querySelectorAll('body>header,body>main,body>nav,#mini,#auth').forEach(function(x){x.inert=true});
+      document.getElementById('crashGo').onclick=function(){location.reload()};
+      var f=document.getElementById('crashFresh');
+      if(f)f.onclick=function(){
+        var done=function(){location.reload()};
+        Promise.all([
+          navigator.serviceWorker?navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}):0,
+          window.caches?caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}):0
+        ]).then(done,done);
+      };
+      document.getElementById('crashGo').focus();
+    };
+    if(document.body)show();else addEventListener('DOMContentLoaded',show);
+  };
+  addEventListener('error',function(e){
+    if(e.target&&e.target!==window)return;                                // an image or font that didn't load
+    if(!e.error&&/^Script error/.test(e.message||''))return;              // from another site, e.g. a browser extension
+    if(e.filename&&e.filename.indexOf(location.origin)!==0)return;
+    window.formaCrash(e.error||new Error(e.message));
+  },true);
+  addEventListener('unhandledrejection',function(e){window.formaCrash(e.reason)});
+})();
+</script>
 <div class="auth" id="auth" hidden>
   <form class="authcard" id="authForm" novalidate>
     <p class="authwm" aria-label="FORMA">FORMA</p>
     <p class="authsub" id="authSub">Log in to sync your training.</p>
-    <input id="aEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="Email" aria-label="Email">
-    <input id="aUser" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="20" placeholder="Username" aria-label="Username" aria-describedby="aUserHint" hidden>
+    <input id="aUser" type="text" autocomplete="nickname" autocapitalize="none" spellcheck="false" maxlength="20" placeholder="Username" aria-label="Username" aria-describedby="aUserHint" hidden>
     <p class="authhint" id="aUserHint" aria-live="polite"></p>
-    <input id="aPass" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password">
+    <input id="aEmail" type="email" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" placeholder="Email" aria-label="Email">
+    <span class="pwwrap" id="aPassW"><input id="aPass" type="password" autocomplete="current-password" maxlength="72" placeholder="Password" aria-label="Password" aria-describedby="aPassHint"><button class="pweye" type="button" id="aEye" aria-label="Show password" aria-pressed="false"></button></span>
+    <p class="authhint" id="aPassHint" aria-live="polite"></p>
     <p class="autherr" id="authErr" role="alert"></p>
     <button class="btn main big" type="submit" id="authGo">Continue</button>
     <button class="authlink" type="button" id="authForgot">Forgot password?</button>
@@ -510,7 +566,57 @@ h2{margin-top:44px;font:700 20px/1.15 var(--head);letter-spacing:-.02em;color:va
 {
 const $=s=>document.querySelector(s);
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+// Saved data is checked as it's read: anything unreadable or damaged is set aside
+// (a copy is kept under lt-bad-…) and the app carries on with what's good.
+const MAXN=60,MAXNOTE=500;
+const cut=(v,n)=>{v=typeof v==='string'?v:typeof v==='number'&&isFinite(v)?String(v):'';return v.length>n?Array.from(v).slice(0,n).join(''):v};
+const num=v=>{const n=+v;return isFinite(n)&&n>=0?n:0};
+const DATE_RE=/^\d{4}-\d{2}-\d{2}$/;
+const isObj=x=>x&&typeof x==='object'&&!Array.isArray(x);
+function cleanEx(e,saved){
+  if(!isObj(e))return null;const o=Object.assign({},e,{name:cut(e.name,MAXN).trim()||'Exercise',
+    sets:(Array.isArray(e.sets)?e.sets:[]).filter(isObj).map(x=>{const t=Object.assign({},x,{w:saved?num(x.w):cut(x.w,8),r:saved?num(x.r):cut(x.r,4)});if('d' in x)t.d=!!x.d;return t})});
+  if('note' in e)o.note=cut(e.note,MAXNOTE);if('target' in e)o.target=cut(e.target,40);return o;
+}
+function cleanWorkout(w){
+  if(!isObj(w)||w.id==null||!DATE_RE.test(w.date)||!Array.isArray(w.ex))return null;
+  const o=Object.assign({},w,{id:cut(w.id,64),u:w.u==='kg'?'kg':'lb',ts:num(w.ts),ex:w.ex.map(e=>cleanEx(e,true)).filter(Boolean)});
+  if(isObj(w.split)){o.split={id:cut(w.split.id,64),name:cut(w.split.name,MAXN),day:cut(w.split.day,MAXN)};if(Number.isInteger(w.split.di)&&w.split.di>=0)o.split.di=w.split.di}else delete o.split;
+  if('dur' in w)o.dur=num(w.dur);return o;
+}
+function cleanRoutine(r){
+  if(!isObj(r)||r.id==null||!Array.isArray(r.days))return null;
+  return Object.assign({},r,{id:cut(r.id,64),name:cut(r.name,MAXN),shared:!!r.shared,days:r.days.filter(isObj).map(d=>({name:cut(d.name,MAXN),
+    ex:(Array.isArray(d.ex)?d.ex:[]).filter(isObj).map(x=>({name:cut(x.name,MAXN),sets:cut(x.sets,2),reps:cut(x.reps,12)}))}))});
+}
+function cleanDraft(d){
+  if(!isObj(d))return null;
+  const o=Object.assign({},d,{date:DATE_RE.test(d.date)?d.date:today(),ex:(Array.isArray(d.ex)?d.ex:[]).map(e=>cleanEx(e,false)).filter(Boolean)});
+  o.pos=Number.isInteger(d.pos)&&d.pos>=0?Math.min(d.pos,Math.max(0,o.ex.length-1)):0;
+  if(!isObj(d.split))delete o.split;return o;
+}
+const listOf=f=>v=>Array.isArray(v)?v.map(f).filter(Boolean):null;
+const CLEAN={'lt-workouts':listOf(cleanWorkout),'lt-routines':listOf(cleanRoutine),'lt-draft':cleanDraft,'lt-edit':cleanRoutine};
+let lsWarned=0;
+const LS={
+  get(k,d){
+    let raw=null;
+    try{raw=localStorage.getItem(k)}catch(e){return d}
+    if(raw==null||raw==='')return d;
+    try{
+      let v=JSON.parse(raw);
+      if(CLEAN[k]){const c=CLEAN[k](v);if(c==null){if(v!=null)LS.keep(k,raw);return d}
+        if(Array.isArray(v)&&c.length!==v.length)LS.keep(k,raw);v=c}
+      return v===null?d:v;
+    }catch(e){LS.keep(k,raw);return d}
+  },
+  // Keep a copy of data that couldn't be read, so nothing is thrown away.
+  keep(k,raw){try{if(localStorage.getItem('lt-bad-'+k)!==raw){localStorage.setItem('lt-bad-'+k,raw);lsWarned|=2}}catch(e){}},
+  set(k,v){
+    try{localStorage.setItem(k,JSON.stringify(v));return true}
+    catch(e){if(!(lsWarned&1)){lsWarned|=1;setTimeout(()=>toast('Your phone’s storage is full, so FORMA couldn’t save that. Free up some space.'),0)}return false}
+  }
+};
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const dt=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const fmtDate=s=>dt(s).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric'});
@@ -519,6 +625,7 @@ const PRESETS=['Bench Press','Squat','Deadlift','Overhead Press','Barbell Row','
 let units=LS.get('lt-units','lb');
 let workouts=[];
 let draft=LS.get('lt-draft',null)||{date:today(),ex:[]};
+window.formaSaveDraft=()=>{LS.set('lt-draft',draft);if(editing)LS.set('lt-edit',editing)};
 let store=null,pickName=null,toastT=null;
 let routines=[],editing=LS.get('lt-edit',null),freeOpen=false,splitsOpen=false,histOpen=new Set();
 try{localStorage.removeItem('lt-rest');localStorage.removeItem('lt-rest-def')}catch(e){}
@@ -557,6 +664,7 @@ const local={
   delR(id){const all=LS.get('lt-routines',[]).filter(x=>x.id!==id);LS.set('lt-routines',all);routines=all;render();return Promise.resolve()}
 };
 store=local;workouts=LS.get('lt-workouts',[]);routines=LS.get('lt-routines',[]);
+if(lsWarned&2)setTimeout(()=>toast('Some saved data couldn’t be read. FORMA kept a copy and carried on.'),600);
 
 /* ---------- log ---------- */
 function lastTime(name){
@@ -590,7 +698,7 @@ function cardHTML(e,i,big){
     <p class="hint">${hint}</p>${lt&&lt.e.note?`<p class="prevnote">Last note: ${esc(lt.e.note)}</p>`:''}
     <div class="heads"><span></span><span>Weight (${units})</span><span>Reps</span><span>Done</span></div>
     <div class="sets">${e.sets.map((s,j)=>setRow(s,i,j,bests)).join('')}</div>
-    ${hasNote||e.noteOpen?`<textarea class="note" data-f="note" data-i="${i}" placeholder="Form cues, how it felt, pain, next time…" aria-label="Note for ${esc(e.name)}">${esc(e.note||'')}</textarea>`:''}
+    ${hasNote||e.noteOpen?`<textarea class="note" data-f="note" data-i="${i}" maxlength="500" data-cap="Notes can be up to 500 characters." placeholder="Form cues, how it felt, pain, next time…" aria-label="Note for ${esc(e.name)}">${esc(e.note||'')}</textarea>`:''}
     ${tl?`<div class="row" style="margin-top:10px"><button class="btn" data-act="addSet" data-i="${i}">+ Add set</button>
       ${e.sets.length>1?`<button class="btn ghost" data-act="rmLast" data-i="${i}">Remove last set</button>`:''}
       ${e.noteOpen||hasNote?`<button class="btn ghost" data-act="rmNote" data-i="${i}">Remove note</button>`:`<button class="btn ghost" data-act="addNote" data-i="${i}">Add note</button>`}</div>`:''}</div>`;
@@ -683,7 +791,7 @@ function ckPop(b,on){b.classList.remove('pop');if(on){void b.offsetWidth;b.class
 function setRow(s,i,j,bests){
   const pr=isPR(s,bests),dn=!!s.d;
   return `<div class="sw"><button class="swdel" data-act="rmSet" data-i="${i}" data-j="${j}" aria-label="Delete set ${j+1}"><i><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></i></button><div class="set swf${dn?' done':''}" data-i="${i}" data-j="${j}"><span class="n">${j+1}${pr?'<span class="prt">PR</span>':''}</span>
-    <div class="step"><button data-act="stp" data-f="w" data-dir="-1" data-i="${i}" data-j="${j}" aria-label="Set ${j+1} weight down">−</button><input inputmode="decimal" data-f="w" data-i="${i}" data-j="${j}" value="${esc(s.w)}" aria-label="Set ${j+1} weight"><button data-act="stp" data-f="w" data-dir="1" data-i="${i}" data-j="${j}" aria-label="Set ${j+1} weight up">+</button></div>
+    <div class="step"><button data-act="stp" data-f="w" data-dir="-1" data-i="${i}" data-j="${j}" aria-label="Set ${j+1} weight down">−</button><input inputmode="decimal" maxlength="7" data-f="w" data-i="${i}" data-j="${j}" value="${esc(s.w)}" aria-label="Set ${j+1} weight"><button data-act="stp" data-f="w" data-dir="1" data-i="${i}" data-j="${j}" aria-label="Set ${j+1} weight up">+</button></div>
     <div class="step"><button data-act="stp" data-f="r" data-dir="-1" data-i="${i}" data-j="${j}" aria-label="Set ${j+1} reps down">−</button><input inputmode="numeric" data-f="r" data-i="${i}" data-j="${j}" value="${esc(s.r)}" aria-label="Set ${j+1} reps"><button data-act="stp" data-f="r" data-dir="1" data-i="${i}" data-j="${j}" aria-label="Set ${j+1} reps up">+</button></div>
     <button class="ck" data-act="ck" data-i="${i}" data-j="${j}" aria-pressed="${dn}" aria-label="Set ${j+1} done"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i></button></div></div>`;
 }
@@ -732,13 +840,16 @@ function swEnd(){
 document.addEventListener('pointerup',swEnd);document.addEventListener('pointercancel',swEnd);
 document.addEventListener('click',e=>{if(Date.now()-swJust<350&&e.target.closest('.swf')){e.preventDefault();e.stopPropagation();swJust=0}},true);
 function addEx(name){
-  name=name.trim();if(!name)return;
+  name=cut(String(name).trim(),MAXN).trim();if(!name)return;
   const lt=lastTime(name);
   const sets=lt?validSets(lt.e).map(s=>({w:String(show(conv(+s.w,lt.w.u))),r:String(s.r)})):[{w:'',r:''}];
   draft.ex.push({name,sets});draft.pos=draft.ex.length-1;saveDraft();renderLog();
   if(focusOn())goPos(draft.pos);
 }
 async function finish(){
+  for(const e of draft.ex)for(const [j,s] of e.sets.entries()){if(!(+s.w>0&&+s.r>0))continue;
+    if(+s.w>MAXW()){toast(`Check set ${j+1} of ${esc(e.name)}: weights go up to ${MAXW().toLocaleString()} ${units}.`);return}
+    if(+s.r>MAXR){toast(`Check set ${j+1} of ${esc(e.name)}: reps go up to ${MAXR}.`);return}}
   const ex=draft.ex.map(e=>{const o={name:e.name,sets:validSets(e).map(s=>({w:+s.w,r:+s.r}))};const n=(e.note||'').trim();if(n)o.note=n;return o}).filter(e=>e.sets.length);
   if(!ex.length){toast('Add at least one set with weight and reps first.');return}
   if(!store){toast('Still connecting — try again in a moment.');return}
@@ -777,14 +888,14 @@ function renderRoutines(){
 }
 function renderEditor(){
   const r=editing;
-  $('#rBody').innerHTML=`<div class="ex"><label class="fld">Split name<input data-rf="name" value="${esc(r.name)}" placeholder="e.g. My PPL"></label>
-  ${r.days.map((d,di)=>`<div class="dayed"><div class="row"><input class="dayname" data-rf="day" data-d="${di}" value="${esc(d.name)}" aria-label="Day ${di+1} name" placeholder="Day name">
+  $('#rBody').innerHTML=`<div class="ex"><label class="fld">Split name<input data-rf="name" value="${esc(r.name)}" placeholder="e.g. My PPL" maxlength="60" data-cap="Names can be up to 60 characters."></label>
+  ${r.days.map((d,di)=>`<div class="dayed"><div class="row"><input class="dayname" data-rf="day" data-d="${di}" maxlength="60" data-cap="Names can be up to 60 characters." value="${esc(d.name)}" aria-label="Day ${di+1} name" placeholder="Day name">
     <button class="x" data-act="upDay" data-d="${di}" aria-label="Move day up"${di?'':' disabled'}>↑</button>
     <button class="x" data-act="rmDay" data-d="${di}" aria-label="Remove day">×</button></div>
     ${d.ex.length?'<div class="rheads"><span>Exercise</span><span>Sets</span><span>Reps</span><span></span></div>':''}
-    ${d.ex.map((x,k)=>`<div class="rex"><input list="exOpts" data-rf="ex" data-d="${di}" data-k="${k}" value="${esc(x.name)}" placeholder="Exercise" aria-label="Exercise name">
-      <input class="c" inputmode="numeric" data-rf="sets" data-d="${di}" data-k="${k}" value="${esc(x.sets)}" aria-label="Sets">
-      <input class="c" data-rf="reps" data-d="${di}" data-k="${k}" value="${esc(x.reps)}" placeholder="8-12" aria-label="Reps">
+    ${d.ex.map((x,k)=>`<div class="rex"><input list="exOpts" data-rf="ex" data-d="${di}" data-k="${k}" maxlength="60" data-cap="Names can be up to 60 characters." value="${esc(x.name)}" placeholder="Exercise" aria-label="Exercise name">
+      <input class="c" inputmode="numeric" maxlength="2" data-rf="sets" data-d="${di}" data-k="${k}" value="${esc(x.sets)}" aria-label="Sets">
+      <input class="c" maxlength="12" data-rf="reps" data-d="${di}" data-k="${k}" value="${esc(x.reps)}" placeholder="8-12" aria-label="Reps">
       <button class="x" data-act="rmRex" data-d="${di}" data-k="${k}" aria-label="Remove exercise">−</button></div>`).join('')}
     <div class="row" style="margin-top:8px"><button class="btn" style="padding-left:0" data-act="addRex" data-d="${di}">+ Add exercise</button></div></div>`).join('')}
   <div class="row" style="margin-top:14px"><button class="btn" data-act="addDay">+ Add day</button></div>
@@ -936,7 +1047,7 @@ function pushState(){const n=nextUp(),ws=sorted();return {next:n?n.d.name:'',spl
 const b64u=s=>{const b=atob((s+'='.repeat((4-s.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
 const rndHex=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>b.toString(16).padStart(2,'0')).join('');
 async function pushApi(action,extra){
-  const r=await fetch(PUSH_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,id:pushCfg.id,secret:pushCfg.secret,...extra})});
+  const r=await fetchT(PUSH_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,id:pushCfg.id,secret:pushCfg.secret,...extra})});
   let j={};try{j=await r.json()}catch(e){}
   if(!r.ok){const e=new Error(j.error||String(r.status));e.status=r.status;e.body=j;throw e}
   return j;
@@ -1112,14 +1223,17 @@ function exportData(){
 }
 async function importData(file){
   try{
+    if(file.size>20e6){toast('That file is too big to be a FORMA backup.');return}
     const d=JSON.parse(await file.text());
-    const ws=Array.isArray(d.workouts)?d.workouts.filter(w=>w&&w.id&&typeof w.date==='string'&&Array.isArray(w.ex)):[];
-    const rs=Array.isArray(d.routines)?d.routines.filter(r=>r&&r.id&&Array.isArray(r.days)):[];
+    if(!isObj(d)){toast('That file has no FORMA workouts or splits.');return}
+    const ws=Array.isArray(d.workouts)?d.workouts.map(cleanWorkout).filter(Boolean):[];
+    const rs=Array.isArray(d.routines)?d.routines.map(cleanRoutine).filter(Boolean):[];
+    const skipped=(Array.isArray(d.workouts)?d.workouts.length:0)+(Array.isArray(d.routines)?d.routines.length:0)-ws.length-rs.length;
     if(!ws.length&&!rs.length){toast('That file has no FORMA workouts or splits.');return}
     const merge=(cur,add)=>{const m=new Map(cur.map(x=>[x.id,x]));add.forEach(x=>m.set(x.id,x));return [...m.values()]};
     workouts=merge(LS.get('lt-workouts',[]),ws);routines=merge(LS.get('lt-routines',[]),rs);
     LS.set('lt-workouts',workouts);LS.set('lt-routines',routines);touchAll('workouts',ws);touchAll('splits',rs);render();
-    toast('Imported '+ws.length+' workouts and '+rs.length+' splits.');
+    toast('Imported '+ws.length+' workouts and '+rs.length+' splits.'+(skipped>0?' Skipped '+skipped+' damaged item'+(skipped>1?'s':'')+'.':''));
   }catch(e){toast('Couldn’t read that file. Pick a FORMA backup (.json).')}
 }
 $('#importFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)importData(f)});
@@ -1171,7 +1285,23 @@ document.addEventListener('input',e=>{
   if(rf==='shared'&&editing){editing.shared=e.target.checked;saveEdit();haptic();return}
   if(rf&&editing){const v=e.target.value,d=+e.target.dataset.d,k=+e.target.dataset.k;
     if(rf==='name')editing.name=v;else if(rf==='day')editing.days[d].name=v;else editing.days[d].ex[k][rf==='ex'?'name':rf]=v;saveEdit();return}
-  const f=e.target.dataset.f;if(!f)return;if(f==='note'){draft.ex[+e.target.dataset.i].note=e.target.value;saveDraft();return}draft.ex[+e.target.dataset.i].sets[+e.target.dataset.j][f]=e.target.value.replace(',','.');saveDraft();refreshPR(+e.target.dataset.i)});
+  const f=e.target.dataset.f;if(!f)return;const ex=draft.ex[+e.target.dataset.i];if(!ex)return;
+  if(f==='note'){ex.note=e.target.value;saveDraft();return}
+  const s=ex.sets[+e.target.dataset.j];if(!s)return;
+  const v=cleanNum(e.target.value,f);if(v!==e.target.value)e.target.value=v;
+  s[f]=v;saveDraft();refreshPR(+e.target.dataset.i)});
+// Weights: digits and one decimal point. Reps: whole numbers.
+function cleanNum(v,f){
+  v=String(v).replace(',','.');
+  if(f==='r')return v.replace(/\D/g,'').slice(0,3);
+  v=v.replace(/[^\d.]/g,'');const i=v.indexOf('.');if(i>=0)v=v.slice(0,i+1)+v.slice(i+1).replace(/\./g,'').slice(0,2);
+  return v.slice(0,7);
+}
+const MAXW=()=>units==='kg'?1000:2200,MAXR=100;
+// A short note when a name or note reaches its limit.
+let capT=0;
+document.addEventListener('input',e=>{const t=e.target,m=t.maxLength;
+  if(m>0&&t.dataset.cap&&t.value.length>=m&&Date.now()-capT>2500){capT=Date.now();toast(t.dataset.cap)}});
 document.addEventListener('click',e=>{
   if(e.target.id==='lpMenu'){closeLp();return}
   const hp=e.target.closest('[data-pt]');if(hp){showPoint(+hp.dataset.pt);return}
@@ -1209,7 +1339,7 @@ document.addEventListener('click',e=>{
   else if(a==='rmSet'){draft.ex[i].sets.splice(+b.dataset.j,1);saveDraft();renderLog()}
   else if(a==='rmLast'){draft.ex[i].sets.pop();saveDraft();renderLog()}
   else if(a==='stp'){const s=draft.ex[i]&&draft.ex[i].sets[+b.dataset.j];if(!s)return;const f=b.dataset.f,st=f==='w'?(units==='kg'?2.5:5):1;
-    let v=Math.max(0,(parseFloat(s[f])||0)+st*(+b.dataset.dir));s[f]=String(f==='w'?show(v):Math.round(v));
+    let v=Math.min(f==='w'?MAXW():MAXR,Math.max(0,(parseFloat(s[f])||0)+st*(+b.dataset.dir)));s[f]=String(f==='w'?show(v):Math.round(v));
     const inp=document.querySelector(`input[data-f="${f}"][data-i="${i}"][data-j="${b.dataset.j}"]`);if(inp)inp.value=s[f];saveDraft();refreshPR(i)}
   else if(a==='ck'&&focusOn()){const e=draft.ex[i],s=e&&e.sets[+b.dataset.j];if(!s)return;s.d=!s.d;saveDraft();ckPop(b,s.d);
     b.closest('.set').classList.toggle('done',s.d);b.setAttribute('aria-pressed',String(s.d));syncDots();
@@ -1249,7 +1379,7 @@ document.addEventListener('click',e=>{
   else if(a==='discard'){if(b.dataset.armed){draft={date:today(),ex:[],view:draft.view};saveDraft();renderLog();delete b.dataset.armed;b.textContent='Clear this workout'}else{b.dataset.armed=1;b.textContent='Tap again to clear'}}
   else if(a==='edit'){const w=workouts.find(x=>x.id===b.dataset.id);if(!w)return;draft={id:w.id,date:w.date,dur:w.dur,split:w.split||null,ex:w.ex.map(x=>({name:x.name,note:x.note||'',sets:x.sets.map(s=>({w:String(show(conv(s.w,w.u))),r:String(s.r)}))}))};saveDraft();if(location.hash==='#log')render();else location.hash='log';window.scrollTo(0,0)}
   else if(a==='logout'){if(b.getAttribute('aria-busy'))return;
-    if(!b.dataset.armed){b.dataset.armed=1;const un=Object.keys(sync&&sync.dirty||{}).length;b.textContent=un?'Not synced yet. Tap again to log out anyway':'Tap again to log out';if(un)runSync();return}
+    if(!b.dataset.armed){b.dataset.armed=1;const un=Object.keys(sync&&sync.dirty||{}).length;const mid=draft.ex.length>0;b.textContent=un?'Not synced yet. Tap again to log out anyway':mid?'Your workout in progress will be discarded. Tap again to log out':'Tap again to log out';if(un)runSync();return}
     b.setAttribute('aria-busy','true');b.textContent='Logging out…';closeMe(false);logout(true)}
   else if(a==='me')openMe();
   else if(a==='meClose')closeMe();
@@ -1284,11 +1414,19 @@ let syncState='',syncing=null,syncAgain=false,syncTimer=null,deferRender=false,a
 const saveAuth=()=>LS.set('lt-auth',auth),saveSync=()=>LS.set('lt-sync',sync);
 class HttpErr extends Error{constructor(st,b){b=b||{};super(b.msg||b.message||b.error_description||b.error||('HTTP '+st));this.status=st;this.code=b.error_code||b.code||'';this.body=b}}
 const isNet=e=>!(e instanceof HttpErr);
+// Every call to the server gives up after a while instead of hanging.
+const NET_MS=(DEV_SUPA&&+localStorage.getItem('lt-dev-timeout'))||20000;
+async function fetchT(url,opts={},ms=NET_MS){
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);
+  try{return await fetch(url,Object.assign({},opts,{signal:c.signal}))}
+  catch(e){throw new TypeError(e&&e.name==='AbortError'?'The request timed out':'Network error')}
+  finally{clearTimeout(t)}
+}
 async function api(path,{method='GET',body,token,headers}={}){
   const h=Object.assign({apikey:SUPA_KEY},headers);
   if(token)h.Authorization='Bearer '+token;
   if(body!==undefined)h['Content-Type']='application/json';
-  const res=await fetch(SUPA_URL+path,{method,headers:h,body:body===undefined?undefined:JSON.stringify(body)});
+  const res=await fetchT(SUPA_URL+path,{method,headers:h,body:body===undefined?undefined:JSON.stringify(body)});
   const txt=await res.text();let d=null;try{d=txt?JSON.parse(txt):null}catch(e){}
   if(!res.ok)throw new HttpErr(res.status,d);
   return d;
@@ -1339,7 +1477,7 @@ function applySettings(d){
     draft.ex.forEach(x=>x.sets.forEach(s=>{if(+s.w>0)s.w=String(show(conv(+s.w,old)))}));saveDraft();
   }
 }
-const validItem=(t,d)=>d&&typeof d==='object'&&(t==='settings'||(t==='workouts'?typeof d.date==='string'&&Array.isArray(d.ex):Array.isArray(d.days)));
+const validItem=(t,d)=>isObj(d)&&(t==='settings'||!!(t==='workouts'?cleanWorkout(Object.assign({id:'x'},d)):cleanRoutine(Object.assign({id:'x'},d))));
 
 /* ---- send and fetch ---- */
 async function pushAll(){
@@ -1374,7 +1512,7 @@ async function pullAll(){
     const gone=r.deleted||!validItem(t,r.data);
     delete sync.dirty[k];sync.mod[k]=rt;
     if(t==='settings'){if(!gone){applySettings(r.data);ch.settings=1}continue}
-    if(gone)maps[t].delete(r.id);else maps[t].set(r.id,Object.assign(r.data,{id:r.id}));
+    if(gone)maps[t].delete(r.id);else maps[t].set(r.id,(t==='workouts'?cleanWorkout:cleanRoutine)(Object.assign({},r.data,{id:r.id})));
     ch[t]=1;
   }
   if(ch.workouts){workouts=[...maps.workouts.values()];LS.set('lt-workouts',workouts)}
@@ -1453,7 +1591,8 @@ function showAuth(mode,msg){
   $('#authSub').textContent=msg&&mode==='check'?msg:T.sub;
   $('#aEmail').hidden=mode==='reset'||mode==='check';
   $('#aUser').hidden=mode!=='signup';$('#aUserHint').textContent=mode==='signup'?'3–20 lowercase letters, numbers or _':'';$('#aUserHint').classList.remove('bad');
-  $('#aPass').hidden=mode==='forgot'||mode==='check';
+  $('#aPassW').hidden=mode==='forgot'||mode==='check';setEye(false);
+  $('#aPassHint').textContent=mode==='signup'||mode==='reset'?'At least 8 characters.':'';
   $('#aPass').autocomplete=mode==='login'?'current-password':'new-password';
   $('#aPass').placeholder=mode==='reset'?'New password':'Password';
   $('#authErr').textContent=msg&&mode!=='check'?msg:'';
@@ -1461,7 +1600,7 @@ function showAuth(mode,msg){
   $('#authForgot').hidden=mode!=='login';
   $('#authQ').textContent=T.q;$('#authSwitch').textContent=T.sw;$('#authSwitch').parentNode.hidden=!T.sw;
 }
-function hideAuth(){['#aEmail','#aUser','#aPass'].forEach(q=>$(q).value='');$('#auth').hidden=true;document.querySelectorAll('body>header,body>main,body>nav,#mini').forEach(x=>x.inert=false)}
+function hideAuth(){['#aEmail','#aUser','#aPass'].forEach(q=>$(q).value='');setEye(false);$('#auth').hidden=true;document.querySelectorAll('body>header,body>main,body>nav,#mini').forEach(x=>x.inert=false)}
 const USER_RE=/^[a-z0-9_]{3,20}$/;
 $('#aUser').addEventListener('input',e=>{
   const v=e.target.value.toLowerCase().replace(/[^a-z0-9_]/g,'');if(v!==e.target.value)e.target.value=v;
@@ -1473,13 +1612,20 @@ $('#aUser').addEventListener('input',e=>{
     if($('#aUser').value!==v)return;h.textContent=ok?'@'+v+' is available.':'@'+v+' is taken.';h.classList.toggle('bad',!ok)}catch(err){h.textContent=''}},400);
 });
 $('#authSwitch').addEventListener('click',()=>showAuth(authMode==='login'?'signup':'login'));
+const EYE='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_OFF='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10.5 10.5 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.7 8.5 2 12 2 12s3.6 7 10 7c1.7 0 3.2-.5 4.5-1.2M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+function setEye(on){const i=$('#aPass'),b=$('#aEye');i.type=on?'text':'password';b.innerHTML=on?EYE_OFF:EYE;b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-label',on?'Hide password':'Show password')}
+$('#aEye').addEventListener('click',()=>{const on=$('#aPass').type==='password';setEye(on);const i=$('#aPass');i.focus();try{i.setSelectionRange(i.value.length,i.value.length)}catch(e){}});
+$('#aPass').addEventListener('input',e=>{if((authMode==='signup'||authMode==='reset')&&e.target.value){const n=e.target.value.length;$('#aPassHint').textContent=n<8?`At least 8 characters (${8-n} more).`:'Looks good.'}});
+setEye(false);
 $('#authForgot').addEventListener('click',()=>showAuth('forgot'));
 function authError(e){
-  if(isNet(e))return 'You’re offline. Connect to the internet and try again.';
+  if(isNet(e))return /timed out/i.test(e.message)?'The connection is too slow right now. Try again in a moment.':'You’re offline. Connect to the internet and try again.';
   const c=e.code,m=String(e.message||'');
-  if(c==='invalid_credentials'||/invalid login/i.test(m))return 'Wrong email or password.';
+  if(c==='invalid_credentials'||c==='user_not_found'||/invalid login|invalid credentials/i.test(m))return 'Email or password is incorrect.';
+  if(e.status>=500)return 'FORMA can’t reach its server right now. Try again in a minute.';
   if(c==='email_not_confirmed'||/not confirmed/i.test(m))return 'Confirm your email first: tap the link we sent you.';
-  if(c==='user_already_exists'||c==='email_exists'||/already registered/i.test(m))return 'That email already has an account. Log in instead.';
+  if(c==='weak_password'&&/pwned|leak|breach|known/i.test(JSON.stringify(e.body||{})))return 'That password has appeared in a data leak. Pick a different one.';
   if(c==='weak_password'||/password/i.test(m)&&/least|weak|short/i.test(m))return 'Use a longer password (at least 8 characters).';
   if(c==='over_email_send_rate_limit'||e.status===429)return 'Too many tries. Wait a few minutes and try again.';
   if(c==='validation_failed'&&/email/i.test(m))return 'Enter a valid email address.';
@@ -1497,6 +1643,7 @@ $('#authForm').addEventListener('submit',async e=>{
   if(authMode!=='reset'&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){err.textContent='Enter a valid email address.';$('#aEmail').focus();return}
   if(authMode==='signup'&&!USER_RE.test(user)){err.textContent='Usernames are 3–20 lowercase letters, numbers or underscores.';$('#aUser').focus();return}
   if((authMode==='signup'||authMode==='reset')&&pass.length<8){err.textContent='Use at least 8 characters for your password.';$('#aPass').focus();return}
+  if((authMode==='signup'||authMode==='reset')&&pass.length>72){err.textContent='Use 72 characters or fewer for your password.';$('#aPass').focus();return}
   if(authMode==='login'&&!pass){err.textContent='Enter your password.';$('#aPass').focus();return}
   go.setAttribute('aria-busy','true');
   try{
@@ -1504,15 +1651,19 @@ $('#authForm').addEventListener('submit',async e=>{
       await loggedIn(await api('/auth/v1/token?grant_type=password',{method:'POST',body:{email,password:pass}}));
     }else if(authMode==='signup'){
       if(!await api('/rest/v1/rpc/username_available',{method:'POST',body:{name:user}})){err.textContent='@'+user+' is taken. Try another.';$('#aUser').focus();return}
-      const d=await api('/auth/v1/signup?redirect_to='+encodeURIComponent(backTo()),{method:'POST',body:{email,password:pass,data:{username:user}}});
+      const CHECK_MSG='Almost done. If '+email+' can be used for a new account, we’ve sent it a link. Tap it to confirm, then log in here.';
+      let d;
+      try{d=await api('/auth/v1/signup?redirect_to='+encodeURIComponent(backTo()),{method:'POST',body:{email,password:pass,data:{username:user}}})}
+      catch(x){if(x.code==='user_already_exists'||x.code==='email_exists'||/already registered/i.test(x.message)){showAuth('check',CHECK_MSG);return}throw x}
       if(d&&d.access_token)await loggedIn(d);
-      else showAuth('check','Almost done. Tap the link we sent to '+email+' to confirm your account, then log in here.');
+      else showAuth('check',CHECK_MSG);
     }else if(authMode==='forgot'){
       await api('/auth/v1/recover?redirect_to='+encodeURIComponent(backTo()),{method:'POST',body:{email}});
       showAuth('check','If '+email+' has an account, a reset link is on its way. Open it on this phone.');
     }else if(authMode==='reset'){
       await rest('/auth/v1/user',{method:'PUT',body:{password:pass}});
-      hideAuth();toast('Password changed.');
+      await rest('/auth/v1/logout?scope=others',{method:'POST'}).catch(()=>{});
+      hideAuth();toast('Password changed. Other devices have been logged out.');
     }
     $('#aPass').value='';
   }catch(ex){err.textContent=authError(ex)}
@@ -1544,7 +1695,7 @@ function renderMe(){
 }
 // Photos live in a private bucket, so they're fetched with the login and shown from memory.
 async function avatarBlob(url){
-  const go=async t=>fetch(SUPA_URL+'/storage/v1/object/authenticated/avatars/'+url.split('?')[0],{headers:{apikey:SUPA_KEY,Authorization:'Bearer '+t}});
+  const go=async t=>fetchT(SUPA_URL+'/storage/v1/object/authenticated/avatars/'+url.split('?')[0],{headers:{apikey:SUPA_KEY,Authorization:'Bearer '+t}});
   let r=await go(await token());if(r.status===400||r.status===401)r=await go(await token(true));
   if(!r.ok)throw new HttpErr(r.status,null);return r.blob();
 }
@@ -1720,7 +1871,7 @@ async function uploadPhoto(file){
   toast('Uploading photo…');
   try{
     const path=auth.user.id+'/avatar.jpg';
-    const go=async t=>fetch(SUPA_URL+'/storage/v1/object/avatars/'+path,{method:'POST',headers:{apikey:SUPA_KEY,Authorization:'Bearer '+t,'Content-Type':'image/jpeg','x-upsert':'true','cache-control':'3600'},body:ph.blob});
+    const go=async t=>fetchT(SUPA_URL+'/storage/v1/object/avatars/'+path,{method:'POST',headers:{apikey:SUPA_KEY,Authorization:'Bearer '+t,'Content-Type':'image/jpeg','x-upsert':'true','cache-control':'3600'},body:ph.blob});
     let r=await go(await token());if(r.status===400||r.status===401)r=await go(await token(true));
     if(!r.ok)throw new HttpErr(r.status,null);
     const url=path+'?v='+Date.now();
@@ -1733,7 +1884,7 @@ async function removePhoto(){
   if(!auth)return;if(!navigator.onLine){toast('You’re offline. Try again when connected.');return}
   try{
     const path=auth.user.id+'/avatar.jpg';
-    const go=async t=>fetch(SUPA_URL+'/storage/v1/object/avatars/'+path,{method:'DELETE',headers:{apikey:SUPA_KEY,Authorization:'Bearer '+t}});
+    const go=async t=>fetchT(SUPA_URL+'/storage/v1/object/avatars/'+path,{method:'DELETE',headers:{apikey:SUPA_KEY,Authorization:'Bearer '+t}});
     let r=await go(await token());if(r.status===401)r=await go(await token(true));
     if(!r.ok&&r.status!==400&&r.status!==404)throw new HttpErr(r.status,null); // 400/404: already gone
     await rest('/rest/v1/profiles?id=eq.'+auth.user.id,{method:'PATCH',headers:{Prefer:'return=minimal'},body:{avatar_url:null}});

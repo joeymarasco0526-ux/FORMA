@@ -24,6 +24,6 @@ grant execute on function storage.foldername(text) to anon, authenticated;
 `;
 // All migrations in order.
 export function migrations() {
-  const dir = path.join(path.dirname(new URL(import.meta.url).pathname), '..', 'migrations');
+  const dir = process.env.FORMA_MIGRATIONS || path.join(path.dirname(new URL(import.meta.url).pathname), '..', 'migrations');
   return fs.readdirSync(dir).filter(f => f.endsWith('.sql') && !/push/.test(f)).sort().map(f => fs.readFileSync(path.join(dir, f), 'utf8'));
 }

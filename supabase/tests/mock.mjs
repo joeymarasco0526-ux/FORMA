@@ -8,10 +8,11 @@ await db.exec(STUB);
 for (const m of migrations()) await db.exec(m);
 const CONFIRM = process.env.CONFIRM === '1';
 const pw = new Map(), toks = new Map(), refresh = new Map(), confirmed = new Set();
-let offline = false;
+let offline = false, down = 0, slow = 0;
+const MIN_PW = +process.env.MIN_PW || 8;
 const session = (u) => {
   const at = 'at-' + crypto.randomUUID(), rt = 'rt-' + crypto.randomUUID();
-  toks.set(at, { uid: u.id, exp: Date.now() + (+process.env.TTL || 3600) * 1000 }); refresh.set(rt, u.id);
+  toks.set(at, { uid: u.id, rt, exp: Date.now() + (+process.env.TTL || 3600) * 1000 }); refresh.set(rt, u.id);
   return { access_token: at, refresh_token: rt, token_type: 'bearer', expires_in: +process.env.TTL || 3600, expires_at: Math.floor(Date.now() / 1000) + (+process.env.TTL || 3600), user: u };
 };
 const userRow = async id => { const r = (await db.query('select id,email,raw_user_meta_data from auth.users where id=$1', [id])).rows[0]; return r && { id: r.id, email: r.email, user_metadata: r.raw_user_meta_data }; };
@@ -47,17 +48,24 @@ http.createServer(async (req, res) => {
     if (p === '/debug/profiles') return send(res, 200, (await db.query('select p.username, p.display_name, p.avatar_url, p.invite_code, u.email from public.profiles p join auth.users u on u.id=p.id')).rows);
     if (p === '/debug/friendships') return send(res, 200, (await db.query('select a.username requester, b.username addressee, f.status from public.friendships f join public.profiles a on a.id=f.requester join public.profiles b on b.id=f.addressee order by f.id')).rows);
     if (p === '/debug/objects') return send(res, 200, (await db.query('select name, length(data) bytes from storage.objects')).rows);
+    if (p === '/debug/down') { down = +url.searchParams.get('v') || 0; return send(res, 200, { down }); }
+    if (p === '/debug/slow') { slow = +url.searchParams.get('ms') || 0; return send(res, 200, { slow }); }
+    if (p === '/debug/sessions') { const c = {}; for (const v of toks.values()) c[v.uid] = (c[v.uid] || 0) + 1; return send(res, 200, c); }
+    if (p === '/debug/confirm') { const r = (await db.query('select id from auth.users where email=$1', [url.searchParams.get('email')])).rows[0]; if (r) confirmed.add(r.id); return send(res, 200, { ok: !!r }); }
     if (p === '/debug/expire') { for (const v of toks.values()) v.exp = 0; return send(res, 200, {}); }
   }
   if (offline) { req.socket.destroy(); return; }
+  if (slow) await new Promise(r => setTimeout(r, slow));
+  if (down) return send(res, down, { message: 'Service unavailable' });
   log.push(req.method + ' ' + p + url.search.slice(0, 80));
   const bearer = (req.headers.authorization || '').replace(/^Bearer /, ''); const tk = toks.get(bearer);
   const uid = tk && tk.exp > Date.now() ? tk.uid : null;
   try {
     if (p === '/auth/v1/signup') {
       const u = (body.data || {}).username;
-      if ((await db.query('select 1 from auth.users where email=$1', [body.email])).rows.length) return send(res, 422, { code: 422, error_code: 'user_already_exists', msg: 'User already registered' });
-      if ((body.password || '').length < 6) return send(res, 422, { error_code: 'weak_password', msg: 'Password should be at least 6 characters.' });
+      if ((body.password || '').length < MIN_PW) return send(res, 422, { error_code: 'weak_password', msg: `Password should be at least ${MIN_PW} characters.` });
+      // With email confirmation on, Supabase answers the same way whether or not the email is taken.
+      if ((await db.query('select 1 from auth.users where email=$1', [body.email])).rows.length) return CONFIRM ? send(res, 200, { id: crypto.randomUUID(), email: body.email, identities: [] }) : send(res, 422, { code: 422, error_code: 'user_already_exists', msg: 'User already registered' });
       const id = crypto.randomUUID();
       try { await db.query('insert into auth.users values ($1,$2,$3)', [id, body.email, JSON.stringify({ username: u })]); }
       catch (e) { return send(res, 500, { code: 500, error_code: 'unexpected_failure', msg: 'Database error saving new user' }); }
@@ -69,14 +77,23 @@ http.createServer(async (req, res) => {
     if (p === '/auth/v1/token' && url.searchParams.get('grant_type') === 'password') {
       const r = (await db.query('select id from auth.users where email=$1', [body.email])).rows[0];
       if (!r || pw.get(body.email) !== body.password) return send(res, 400, { code: 400, error_code: 'invalid_credentials', msg: 'Invalid login credentials' });
+      if (CONFIRM && !confirmed.has(r.id)) return send(res, 400, { code: 400, error_code: 'email_not_confirmed', msg: 'Email not confirmed' });
       return send(res, 200, session(await userRow(r.id)));
     }
     if (p === '/auth/v1/token' && url.searchParams.get('grant_type') === 'refresh_token') {
       const id = refresh.get(body.refresh_token); if (!id) return send(res, 400, { error_code: 'refresh_token_not_found', msg: 'Invalid Refresh Token' });
       refresh.delete(body.refresh_token); return send(res, 200, session(await userRow(id)));
     }
-    if (p === '/auth/v1/user') { if (!uid) return send(res, 401, { msg: 'bad jwt' }); if (req.method === 'PUT') { const u = await userRow(uid); pw.set(u.email, body.password); } return send(res, 200, await userRow(uid)); }
-    if (p === '/auth/v1/logout') { toks.delete(bearer); return send(res, 204); }
+    if (p === '/auth/v1/user') { if (!uid) return send(res, 401, { msg: 'bad jwt' }); if (req.method === 'PUT') { if ((body.password || '').length < MIN_PW) return send(res, 422, { error_code: 'weak_password', msg: 'Password too short' }); const u = await userRow(uid); pw.set(u.email, body.password); } return send(res, 200, await userRow(uid)); }
+    if (p === '/auth/v1/logout') {
+      if (url.searchParams.get('scope') === 'others') {  // sign out every other session of this account
+        if (!uid) return send(res, 401, { msg: 'bad jwt' });
+        for (const [k, v] of toks) if (v.uid === uid && k !== bearer) toks.delete(k);
+        for (const [k, v] of refresh) if (v === uid && k !== tk.rt) refresh.delete(k);
+        return send(res, 204);
+      }
+      toks.delete(bearer); return send(res, 204);
+    }
     if (p === '/auth/v1/recover') return send(res, 200, {});
     if (bearer && !uid && p.startsWith('/rest/')) return send(res, 401, { code: 'PGRST301', message: 'JWT expired' });
     const rpc = p.match(/^\/rest\/v1\/rpc\/(\w+)$/);
