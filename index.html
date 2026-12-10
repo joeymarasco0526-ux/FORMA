@@ -43,14 +43,20 @@ button,input,select{font:inherit;color:inherit}
 .top{background:var(--iron);color:#f1f1ef}
 .top .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:22px}
 .top h1{font:700 clamp(30px,8vw,44px)/1 Syncopate,"Barlow Condensed",sans-serif;letter-spacing:.14em;margin-right:-.14em}
+.mini{position:fixed;top:0;left:0;right:0;z-index:35;height:calc(46px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top);display:grid;place-items:center;
+  background:color-mix(in srgb,#121315 74%,transparent);-webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%);
+  border-bottom:1px solid rgba(255,255,255,.08);color:#f1f1ef;font:700 15px/1 Syncopate,"Barlow Condensed",sans-serif;letter-spacing:.2em;padding-left:.2em;
+  transform:translateY(-100%);transition:transform .25s ease;cursor:pointer;pointer-events:none}
+.mini.on{transform:none;pointer-events:auto}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.mini{background:#121315}}
 .top p{margin:4px 0 0;color:#b9bcc2;font-size:14px}.top p:empty{display:none}
 .bar{width:min(46%,260px);height:auto;flex:none}
-.tabs{position:fixed;z-index:30;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(calc(100% - 28px),420px);display:flex;gap:2px;padding:6px;border-radius:999px;
+.tabs{position:fixed;z-index:30;left:50%;bottom:max(6px,calc(env(safe-area-inset-bottom) - 8px));transform:translateX(-50%);width:min(336px,calc(100vw - 56px));height:52px;display:flex;gap:2px;padding:4px;border-radius:999px;
   background:color-mix(in srgb,var(--bg) 70%,transparent);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);
   border:1px solid color-mix(in srgb,var(--ink) 9%,transparent);box-shadow:0 10px 30px rgba(0,0,0,.16),0 2px 6px rgba(0,0,0,.08)}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.tabs{background:color-mix(in srgb,var(--bg) 96%,transparent)}}
-.tabs a{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:52px;padding:5px 2px;border-radius:999px;color:var(--mute);text-decoration:none;font:600 11px/1.1 Barlow,sans-serif;letter-spacing:.02em;-webkit-tap-highlight-color:transparent;transition:background .2s,color .2s}
-.tabs a svg{width:22px;height:22px}
+.tabs a{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:0;height:44px;padding:3px 2px;border-radius:999px;color:var(--mute);text-decoration:none;font:600 11px/1.1 Barlow,sans-serif;letter-spacing:.02em;-webkit-tap-highlight-color:transparent;transition:background .2s,color .2s}
+.tabs a svg{width:20px;height:20px}
 .tabs a[aria-current=page]{background:var(--ink);color:var(--bg)}
 .settings{background:var(--card);border-radius:14px;padding:14px;margin-top:16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .seg{display:inline-flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
@@ -76,6 +82,7 @@ button,input,select{font:inherit;color:inherit}
     </svg>
   </div>
 </header>
+<div class="mini" id="mini" aria-hidden="true">FORMA</div>
 
 <style>
 main.wrap{padding-top:clamp(28px,6vw,40px);padding-bottom:80px}
@@ -89,6 +96,18 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .btn.big{width:100%;font:700 22px "Barlow Condensed",sans-serif;padding:14px}
 .ex{background:var(--card);border-radius:14px;padding:14px;margin-top:14px}
 .ex h3{font-size:24px;flex:1}
+.exhead{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-height:44px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;border-radius:8px}
+.exhead:focus-visible,.exline:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.chev{flex:none;color:var(--mute);transition:transform .2s}
+.exhead[aria-expanded=true] .chev{transform:rotate(180deg)}
+.ex.shut{padding:4px 14px}
+.ex.shut h3{font-size:20px}
+.exline{display:flex;align-items:center;gap:8px;width:100%;min-height:48px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;border-radius:8px}
+.exline .nm{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.okd{flex:none;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 12px/1 Barlow,sans-serif}
+.exline .sum{flex:1 1 auto;min-width:0;margin-left:auto;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 15px Barlow,sans-serif;color:var(--mute)}
+@keyframes cardin{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
+.ex.cardin{animation:cardin .22s ease-out}
 .hint{font-size:14px;color:var(--mute);margin:2px 0 8px}
 .set{display:grid;grid-template-columns:20px minmax(0,1.35fr) minmax(0,1fr) 44px;gap:6px;align-items:center;padding:4px;border-radius:10px;background:var(--card);transition:background .15s,color .15s}
 .set .n{font-weight:600;color:var(--mute);display:flex;flex-direction:column;align-items:center;line-height:1.1}
@@ -102,14 +121,13 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .step input{border:0;border-radius:0;background:none;min-height:44px;padding:0 2px;width:100%;text-align:center;font:700 20px "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
 .step input:focus-visible{outline:none}
 .ck{min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--mute);font-size:20px;font-weight:700;cursor:pointer;touch-action:manipulation}
-.set.done{background:var(--ink);color:var(--bg)}
-.set.done .n,.set.done .step button,.set.done .step input{color:var(--bg)}
-.set.done .step{background:none;border-color:color-mix(in srgb,var(--bg) 30%,transparent)}
-.set.done .ck{background:var(--bg);border-color:var(--bg);color:var(--ink)}
+.set.done .ck{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.set.done .step{background:var(--card);border-color:var(--line)}
+.set.done .step input,.set.done .step button,.set.done .n{color:var(--mute)}
+.set.done .step input{font-weight:600}
 .prt{margin-top:2px;padding:1px 2px;border-radius:4px;background:var(--ink);color:var(--bg);font:800 9px/1.2 Barlow,sans-serif;letter-spacing:.04em}
-.set.done .prt{background:var(--bg);color:var(--ink)}
-main.wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
-.toast{bottom:calc(92px + env(safe-area-inset-bottom))!important;z-index:40}
+main.wrap{padding-bottom:calc(max(6px,env(safe-area-inset-bottom) - 8px) + 84px)!important}
+.toast{bottom:calc(max(6px,env(safe-area-inset-bottom) - 8px) + 62px)!important;z-index:40}
 .sw{position:relative;overflow:hidden;border-radius:10px}
 .swdel{position:absolute;top:0;right:0;bottom:0;width:88px;border:0;border-radius:0 10px 10px 0;background:var(--ink);color:var(--bg);font-weight:700;cursor:pointer}
 .sw:not(.act) .swdel:not(:focus){opacity:0}
@@ -334,15 +352,26 @@ function renderLog(){
   $('#exList').innerHTML=draft.ex.map((e,i)=>{
     const lt=lastTime(e.name),bests=priorBests(e.name);
     const hint=(e.target?`Target ${esc(e.target)} · `:'')+(lt?`Last time (${esc(fmtDate(lt.w.date))}): `+validSets(lt.e).map(s=>show(conv(+s.w,lt.w.u))+'×'+s.r).join(', '):'First time logging this one.');
-    return `<div class="ex"><div class="row"><h3>${esc(e.name)}</h3><button class="x" data-act="rmEx" data-i="${i}" aria-label="Remove ${esc(e.name)}">×</button></div>
+    const an=animEx===i?' cardin':'';
+    if(isShut(e))return `<div class="ex shut${an}"><h3><button class="exline" data-act="exOpen" data-i="${i}" aria-expanded="false" aria-label="${esc(e.name)}, all sets done: ${esc(summary(e))}. Tap to open."><span class="nm">${esc(e.name)}</span><span class="okd" aria-hidden="true">✓</span><span class="sum">${esc(summary(e))}</span></button></h3></div>`;
+    const tl=!!e.tools,hasNote=!!(e.note&&e.note.trim());
+    return `<div class="ex${an}"><div class="row"><h3><button class="exhead" data-act="exTools" data-i="${i}" aria-expanded="${tl}">${esc(e.name)}<svg class="chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h3><button class="x" data-act="rmEx" data-i="${i}" aria-label="Remove ${esc(e.name)}">×</button></div>
     <p class="hint">${hint}</p>${lt&&lt.e.note?`<p class="prevnote">Last note: ${esc(lt.e.note)}</p>`:''}
     <div class="heads"><span></span><span>Weight (${units})</span><span>Reps</span><span>Done</span></div>
     <div class="sets">${e.sets.map((s,j)=>setRow(s,i,j,bests)).join('')}</div>
-    ${e.noteOpen||e.note?`<textarea class="note" data-f="note" data-i="${i}" placeholder="Form cues, how it felt, pain, next time…" aria-label="Note for ${esc(e.name)}">${esc(e.note||'')}</textarea>`:''}
-    <div class="row" style="margin-top:10px"><button class="btn" data-act="addSet" data-i="${i}">+ Add set</button>
+    ${hasNote||(tl&&e.noteOpen)?`<textarea class="note" data-f="note" data-i="${i}" placeholder="Form cues, how it felt, pain, next time…" aria-label="Note for ${esc(e.name)}">${esc(e.note||'')}</textarea>`:''}
+    ${tl?`<div class="row" style="margin-top:10px"><button class="btn" data-act="addSet" data-i="${i}">+ Add set</button>
       ${e.sets.length>1?`<button class="btn ghost" data-act="rmLast" data-i="${i}">Remove last set</button>`:''}
-      ${e.noteOpen||e.note?`<button class="btn ghost" data-act="rmNote" data-i="${i}">Remove note</button>`:`<button class="btn ghost" data-act="addNote" data-i="${i}">Add note</button>`}</div></div>`;
+      ${e.noteOpen||hasNote?`<button class="btn ghost" data-act="rmNote" data-i="${i}">Remove note</button>`:`<button class="btn ghost" data-act="addNote" data-i="${i}">Add note</button>`}</div>`:''}</div>`;
   }).join('');
+  animEx=null;
+}
+let animEx=null;
+const isShut=e=>e.sets.length>0&&e.sets.every(s=>s.d)&&!e.reopen;
+function summary(e){
+  const v=validSets(e);if(!v.length)return 'No weights logged';
+  const same=v.every(s=>+s.w===+v[0].w&&+s.r===+v[0].r);
+  return same?`${v.length} × ${+v[0].r} @ ${show(+v[0].w)} ${units}`:v.map(s=>show(+s.w)+'×'+(+s.r)).join(', ');
 }
 function setRow(s,i,j,bests){
   const pr=isPR(s,bests),dn=!!s.d;
@@ -621,6 +650,8 @@ async function importData(file){
 }
 $('#importFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)importData(f)});
 document.addEventListener('keydown',e=>{const h=e.target.closest&&e.target.closest('[data-pt]');if(h&&(e.key==='Enter'||e.key===' ')){e.preventDefault();showPoint(+h.dataset.pt)}});
+if('IntersectionObserver' in window)new IntersectionObserver(([en])=>$('#mini').classList.toggle('on',!en.isIntersecting)).observe($('.top'));
+$('#mini').addEventListener('click',()=>window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}));
 window.addEventListener('hashchange',render);
 $('#pick').addEventListener('change',e=>{pickName=e.target.value;renderProgress()});
 $('#exName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addEx(e.target.value);e.target.value=''}});
@@ -648,7 +679,7 @@ document.addEventListener('click',e=>{
   else if(a==='addEx'){addEx($('#exName').value);$('#exName').value=''}
   else if(a==='quick')addEx(b.dataset.n);
   else if(a==='rmEx'){draft.ex.splice(i,1);saveDraft();renderLog()}
-  else if(a==='addSet'){const l=draft.ex[i].sets.at(-1)||{w:'',r:''};draft.ex[i].sets.push({w:l.w,r:l.r});saveDraft();renderLog()}
+  else if(a==='addSet'){const l=draft.ex[i].sets.at(-1)||{w:'',r:''};draft.ex[i].sets.push({w:l.w,r:l.r});draft.ex[i].reopen=false;saveDraft();renderLog()}
   else if(a==='addNote'){draft.ex[i].noteOpen=true;saveDraft();renderLog();const t=document.querySelector(`textarea[data-i="${i}"]`);if(t)t.focus()}
   else if(a==='rmNote'){draft.ex[i].note='';draft.ex[i].noteOpen=false;saveDraft();renderLog()}
   else if(a==='rmSet'){draft.ex[i].sets.splice(+b.dataset.j,1);saveDraft();renderLog()}
@@ -656,9 +687,14 @@ document.addEventListener('click',e=>{
   else if(a==='stp'){const s=draft.ex[i]&&draft.ex[i].sets[+b.dataset.j];if(!s)return;const f=b.dataset.f,st=f==='w'?(units==='kg'?2.5:5):1;
     let v=Math.max(0,(parseFloat(s[f])||0)+st*(+b.dataset.dir));s[f]=String(f==='w'?show(v):Math.round(v));
     const inp=document.querySelector(`input[data-f="${f}"][data-i="${i}"][data-j="${b.dataset.j}"]`);if(inp)inp.value=s[f];saveDraft();refreshPR(i)}
-  else if(a==='ck'){const s=draft.ex[i]&&draft.ex[i].sets[+b.dataset.j];if(!s)return;s.d=!s.d;saveDraft();
-    const row=b.closest('.set');row.classList.toggle('done',s.d);b.setAttribute('aria-pressed',String(s.d));
+  else if(a==='ck'){const e=draft.ex[i],s=e&&e.sets[+b.dataset.j];if(!s)return;s.d=!s.d;
+    if(s.d&&e.sets.every(x=>x.d)){e.reopen=false;e.tools=false;saveDraft();
+      b.closest('.set').classList.add('done');b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');
+      setTimeout(()=>{animEx=i;renderLog()},matchMedia('(prefers-reduced-motion: reduce)').matches?0:260);return}
+    saveDraft();const row=b.closest('.set');row.classList.toggle('done',s.d);b.setAttribute('aria-pressed',String(s.d));
     if(s.d){b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')}}
+  else if(a==='exOpen'){draft.ex[i].reopen=true;saveDraft();animEx=i;renderLog();const h=document.querySelector(`.exhead[data-i="${i}"]`);if(h)h.focus()}
+  else if(a==='exTools'){draft.ex[i].tools=!draft.ex[i].tools;saveDraft();renderLog();const h=document.querySelector(`.exhead[data-i="${i}"]`);if(h)h.focus()}
   else if(a==='delNow'){store&&store.del(b.dataset.id).then(()=>toast('Workout deleted.')).catch(()=>toast('Couldn’t delete — try again.'))}
   else if(a==='ptClose'){b.closest('.ptc').remove();document.querySelectorAll('#chart .sel').forEach(n=>n.remove())}
   else if(a==='setT'){const t=b.dataset.t;LS.set('lt-theme',t);if(t==='auto')delete document.documentElement.dataset.ft;else document.documentElement.dataset.ft=t;syncSeg();setTimeout(drawChart,0)}

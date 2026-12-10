@@ -7,10 +7,10 @@ A personal lifting tracker. Everything is in one file, `index.html`, with plain 
 - **Workout tab:** Start a day from a split (it rotates to the next day after each workout), or log exercises without a split from the "+ Log without a split" link. Each exercise has sets (weight × reps), an optional note, and a "Last time" hint. The workout date is set automatically when you tap Finish.
 - **Splits:** Templates for Push/Pull/Legs, Upper/Lower, Full Body A/B and a blank split. You can edit days, exercises, target sets and rep ranges. "+ New split" is tucked away under the splits list.
 - **Progress tab:** A weekly volume bar chart for the last 8 weeks, then a chart of estimated 1-rep max (Epley formula, solid line) and heaviest weight (dashed line); tap a point to see that day's sets. It shows best estimated 1RM, 5-rep and 10-rep records (heaviest weight for at least that many reps), and a records table for every exercise.
-- **While lifting:** each set has − / + steppers (5 lb or 2.5 kg, 1 rep) and a ✓ to mark it done. Sets that beat your best estimated 1RM, 5-rep or 10-rep record show a PR tag as you type. Tapping a weight shows the plates per side (45 lb / 20 kg bar). Swipe a set left to delete it.
+- **While lifting:** each set has − / + steppers (5 lb or 2.5 kg, 1 rep) and a ✓ to mark it done (the button turns solid and the inputs mute). When every set of an exercise is done, its card collapses to one line with a summary like "4 × 5 @ 185 lb"; tap it to reopen. Tap an exercise's name to show + Add set, notes and Remove last set. Sets that beat your best estimated 1RM, 5-rep or 10-rep record show a PR tag as you type. Tapping a weight shows the plates per side (45 lb / 20 kg bar). Swipe a set left to delete it.
 - **History tab:** Past workouts with edit, delete and total volume. Swipe a workout left to delete it.
 - **Settings tab (gear icon):** lb/kg units, theme (Auto/Light/Dark), deleting splits, and backup export/import.
-- **Look:** Monochrome black and white, a Syncopate wordmark, and a barbell drawn in SVG in the header. Tabs live in a floating frosted-glass bar at the bottom (Workout, Progress, History, Settings).
+- **Look:** Monochrome black and white, a Syncopate wordmark, and a barbell drawn in SVG in the header. Tabs live in a floating frosted-glass bar at the bottom (Workout, Progress, History, Settings). When the big header scrolls away, a thin frosted bar with a small FORMA wordmark slides in at the top.
 
 ## Storage
 
