@@ -65,6 +65,19 @@ button,input,select{font:inherit;color:inherit}
 .tabs.drag .pill{transition:transform .08s linear}
 .tabs.drag a[aria-current=page]{color:var(--mute)}
 .tabs.drag a.hot{color:var(--bg)}
+[data-lp]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;transition:transform .18s ease}
+[data-lp].lp-press{transform:scale(.97)}
+.lpmenu{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.28);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);animation:lpfade .18s ease}
+.lpcard{position:absolute;width:min(280px,calc(100vw - 32px));border-radius:16px;overflow:hidden;background:light-dark(#fbfbfa,#2a2c30);color:var(--ink);box-shadow:0 18px 50px rgba(0,0,0,.28),0 2px 8px rgba(0,0,0,.12);animation:lppop .32s cubic-bezier(.3,1.35,.5,1)}
+@keyframes lppop{from{transform:scale(.88);opacity:0}to{transform:none;opacity:1}}
+@keyframes lpfade{from{opacity:0}}
+.lpt{padding:12px 16px 10px;font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lpi{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:48px;padding:0 16px;border:0;border-top:.5px solid color-mix(in srgb,var(--ink) 16%,transparent);background:none;color:var(--ink);font:400 17px/1.2 var(--sys);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.lpi:active{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.lpi.danger{color:#e5484d}
+.lpi:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.lprep{display:flex;gap:8px;padding:12px;border-top:.5px solid color-mix(in srgb,var(--ink) 16%,transparent)}
+.lprep input{flex:1;min-width:0}
 .hapt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;opacity:0;pointer-events:none}
 .settings{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-height:60px;padding:8px 0;border-bottom:1px solid var(--line)}
 .settings .lab{font-size:16px;color:var(--ink)}
@@ -406,7 +419,7 @@ function renderLog(){
   if(fo){$('#exList').innerHTML=focusHTML();return}
   const n=draft.ex.length;
   $('#exList').innerHTML=`<div class="fbar"><span class="fpos">${n} exercise${n===1?'':'s'}</span><button class="linkbtn sm" data-act="viewFocus">Focus mode</button></div>`+draft.ex.map((e,i)=>{
-    if(isShut(e))return `<div class="ex shut"><h3><button class="exline" data-act="exOpen" data-i="${i}" aria-expanded="false" aria-label="${esc(e.name)}, all sets done: ${esc(summary(e))}. Tap to open."><span class="nm">${esc(e.name)}</span><span class="okd" aria-hidden="true">✓</span><span class="sum">${esc(summary(e))}</span></button></h3></div>`;
+    if(isShut(e))return `<div class="ex shut"><h3><button class="exline" data-lp="ex" data-act="exOpen" data-i="${i}" aria-expanded="false" aria-label="${esc(e.name)}, all sets done: ${esc(summary(e))}. Tap to open."><span class="nm">${esc(e.name)}</span><span class="okd" aria-hidden="true">✓</span><span class="sum">${esc(summary(e))}</span></button></h3></div>`;
     return cardHTML(e,i,false);
   }).join('');
 }
@@ -414,11 +427,11 @@ function cardHTML(e,i,big){
     const lt=lastTime(e.name),bests=priorBests(e.name);
     const hint=(e.target?`Target ${esc(e.target)} · `:'')+(lt?`Last time (${esc(fmtDate(lt.w.date))}): `+validSets(lt.e).map(s=>show(conv(+s.w,lt.w.u))+'×'+s.r).join(', '):'First time logging this one.');
     const tl=!!e.tools,hasNote=!!(e.note&&e.note.trim());
-    return `<div class="ex${big?' big" id="fcard':''}" data-card="${i}"><div class="row"><h3><button class="exhead" data-act="exTools" data-i="${i}" aria-expanded="${tl}">${esc(e.name)}<svg class="chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h3><button class="x" data-act="rmEx" data-i="${i}" aria-label="Remove ${esc(e.name)}">×</button></div>
+    return `<div class="ex${big?' big" id="fcard':''}" data-card="${i}"><div class="row"><h3><button class="exhead" data-lp="ex" data-act="exTools" data-i="${i}" aria-expanded="${tl}">${esc(e.name)}<svg class="chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h3><button class="x" data-act="rmEx" data-i="${i}" aria-label="Remove ${esc(e.name)}">×</button></div>
     <p class="hint">${hint}</p>${lt&&lt.e.note?`<p class="prevnote">Last note: ${esc(lt.e.note)}</p>`:''}
     <div class="heads"><span></span><span>Weight (${units})</span><span>Reps</span><span>Done</span></div>
     <div class="sets">${e.sets.map((s,j)=>setRow(s,i,j,bests)).join('')}</div>
-    ${hasNote||(tl&&e.noteOpen)?`<textarea class="note" data-f="note" data-i="${i}" placeholder="Form cues, how it felt, pain, next time…" aria-label="Note for ${esc(e.name)}">${esc(e.note||'')}</textarea>`:''}
+    ${hasNote||e.noteOpen?`<textarea class="note" data-f="note" data-i="${i}" placeholder="Form cues, how it felt, pain, next time…" aria-label="Note for ${esc(e.name)}">${esc(e.note||'')}</textarea>`:''}
     ${tl?`<div class="row" style="margin-top:10px"><button class="btn" data-act="addSet" data-i="${i}">+ Add set</button>
       ${e.sets.length>1?`<button class="btn ghost" data-act="rmLast" data-i="${i}">Remove last set</button>`:''}
       ${e.noteOpen||hasNote?`<button class="btn ghost" data-act="rmNote" data-i="${i}">Remove note</button>`:`<button class="btn ghost" data-act="addNote" data-i="${i}">Add note</button>`}</div>`:''}</div>`;
@@ -705,7 +718,7 @@ function renderHistory(){
   $('#hist').innerHTML=ws.map(w=>{
     const vol=w.ex.reduce((a,e)=>a+e.sets.reduce((b,s)=>b+conv(s.w,w.u)*s.r,0),0),op=histOpen.has(w.id);
     return `<div class="sw hsw"><button class="swdel" data-act="delNow" data-id="${esc(w.id)}" aria-label="Delete workout from ${esc(fmtDate(w.date))}"><i><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></i></button><div class="w swf">
-      <button class="hrow" data-act="hx" data-id="${esc(w.id)}" aria-expanded="${op}"><span class="d">${esc(fmtShort(w.date))}</span>${w.split?`<span class="k">${esc(w.split.day)}</span>`:''}<span class="v">${Math.round(vol).toLocaleString()} ${units}</span></button>
+      <button class="hrow" data-lp="w" data-act="hx" data-id="${esc(w.id)}" aria-expanded="${op}"><span class="d">${esc(fmtShort(w.date))}</span>${w.split?`<span class="k">${esc(w.split.day)}</span>`:''}<span class="v">${Math.round(vol).toLocaleString()} ${units}</span></button>
       ${op?`<div class="hbody"><ul>${w.ex.map(e=>`<li><b>${esc(e.name)}</b> <span>${e.sets.map(s=>show(conv(s.w,w.u))+'×'+s.r).join(', ')}</span>${e.note?`<div class="prevnote" style="margin:2px 0 0">${esc(e.note)}</div>`:''}</li>`).join('')}</ul>
       <div class="row"><button class="btn" style="padding-left:0" data-act="edit" data-id="${esc(w.id)}">Edit</button><button class="btn ghost" data-act="del" data-id="${esc(w.id)}">Delete</button></div></div>`:''}</div></div>`;
   }).join('');
@@ -798,6 +811,57 @@ document.addEventListener('change',e=>{
 });
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&typeof e.data.open==='string'&&/^#(log|progress|history|settings)$/.test(e.data.open))location.hash=e.data.open.slice(1)});
 
+/* ---------- long-press menus ---------- */
+const LPI={note:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',plus:'<path d="M12 5v14M5 12h14"/>',swap:'<path d="M4 8h13l-3-3M20 16H7l3 3"/>',trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>'};
+const lpItem=(label,icon,attrs,danger)=>`<button class="lpi${danger?' danger':''}" role="menuitem" ${attrs}><span>${label}</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${LPI[icon]}</svg></button>`;
+let lp=null,lpJust=0,lpState=null;
+function openLp(kind,el){
+  closeLp(false);let title,items;
+  if(kind==='ex'){const i=+el.dataset.i,e=draft.ex[i];if(!e)return;title=e.name;
+    items=lpItem(e.note&&e.note.trim()?'Edit note':'Add note','note',`data-act="lpNote" data-i="${i}"`)+lpItem('Add set','plus',`data-act="addSet" data-i="${i}"`)
+      +lpItem('Replace exercise','swap',`data-act="lpReplace" data-i="${i}"`)+lpItem('Remove exercise','trash',`data-act="rmEx" data-i="${i}"`,1)}
+  else{const w=workouts.find(x=>x.id===el.dataset.id);if(!w)return;title=fmtShort(w.date)+(w.split?' · '+w.split.day:'');
+    items=lpItem('Edit workout','note',`data-act="edit" data-id="${esc(w.id)}"`)+lpItem('Delete workout','trash',`data-act="delNow" data-id="${esc(w.id)}"`,1)}
+  const m=document.createElement('div');m.id='lpMenu';m.className='lpmenu';
+  m.innerHTML=`<div class="lpcard" role="menu" aria-label="${esc(title)}"><div class="lpt">${esc(title)}</div><div id="lpItems">${items}</div></div>`;
+  document.body.appendChild(m);
+  lpState={el,sel:kind==='ex'?`[data-lp="ex"][data-i="${el.dataset.i}"]`:`.hrow[data-id="${CSS.escape(el.dataset.id)}"]`};
+  placeLp();m.querySelector('.lpi').focus({preventScroll:true});
+}
+// Just below the pressed item, or above it when there's no room above the tab bar.
+function placeLp(){
+  const m=$('#lpMenu');if(!m||!lpState)return;const c=m.querySelector('.lpcard'),r=lpState.el.getBoundingClientRect(),h=c.offsetHeight,w=c.offsetWidth;
+  let top=r.bottom+8,below=true;if(top+h>innerHeight-90){top=r.top-8-h;below=false}
+  top=Math.max(8,Math.min(top,innerHeight-h-8));const left=Math.max(16,Math.min(r.left,innerWidth-w-16));
+  c.style.top=top+'px';c.style.left=left+'px';c.style.transformOrigin=`${Math.max(0,Math.min(w,r.left+30-left))}px ${below?'0':'100%'}`;
+}
+function closeLp(restore=true){
+  const m=$('#lpMenu');if(!m)return;m.remove();const st=lpState;lpState=null;
+  if(restore&&st){const t=document.querySelector(st.sel);if(t)t.focus({preventScroll:true})}
+}
+function lpCancel(){if(!lp)return;clearTimeout(lp.t1);clearTimeout(lp.t2);lp.el.classList.remove('lp-press');lp=null}
+document.addEventListener('pointerdown',e=>{
+  const el=e.target.closest('[data-lp]');if(!el||e.button>0||$('#lpMenu'))return;lpCancel();
+  lp={el,id:e.pointerId,x:e.clientX,y:e.clientY,sy:scrollY,
+    t1:setTimeout(()=>el.classList.add('lp-press'),120),
+    t2:setTimeout(()=>{if(Math.abs(scrollY-lp.sy)>8){lpCancel();return}el.classList.remove('lp-press');lp=null;lpJust=Date.now();haptic();openLp(el.dataset.lp,el)},500)};
+});
+document.addEventListener('pointermove',e=>{if(lp&&e.pointerId===lp.id&&Math.hypot(e.clientX-lp.x,e.clientY-lp.y)>8)lpCancel()});
+document.addEventListener('pointerup',lpCancel);document.addEventListener('pointercancel',lpCancel);
+addEventListener('scroll',lpCancel,{passive:true});
+// The tap that ends a long press must not also open/close the item.
+document.addEventListener('click',e=>{if(Date.now()-lpJust<700&&e.target.closest('[data-lp]')){e.preventDefault();e.stopPropagation();lpJust=0}},true);
+document.addEventListener('contextmenu',e=>{if(e.target.closest('[data-lp]')||e.target.closest('#lpMenu'))e.preventDefault()});
+document.addEventListener('keydown',e=>{
+  if(!$('#lpMenu'))return;
+  if(e.key==='Escape'){e.preventDefault();closeLp()}
+  else if(e.key==='Enter'&&e.target.id==='lpName'){e.preventDefault();lpReplace(+e.target.dataset.i)}
+});
+function lpReplace(i){
+  const v=($('#lpName')||{}).value;const n=(v||'').trim();const e=draft.ex[i];if(!n||!e)return;
+  e.name=n;saveDraft();closeLp(false);renderLog();toast('Replaced with '+esc(n)+'.');
+}
+
 /* ---------- routing & events ---------- */
 function renderSettings(){
   renderReminders();
@@ -889,9 +953,16 @@ document.addEventListener('input',e=>{
     if(rf==='name')editing.name=v;else if(rf==='day')editing.days[d].name=v;else editing.days[d].ex[k][rf==='ex'?'name':rf]=v;saveEdit();return}
   const f=e.target.dataset.f;if(!f)return;if(f==='note'){draft.ex[+e.target.dataset.i].note=e.target.value;saveDraft();return}draft.ex[+e.target.dataset.i].sets[+e.target.dataset.j][f]=e.target.value.replace(',','.');saveDraft();refreshPR(+e.target.dataset.i)});
 document.addEventListener('click',e=>{
+  if(e.target.id==='lpMenu'){closeLp();return}
   const hp=e.target.closest('[data-pt]');if(hp){showPoint(+hp.dataset.pt);return}
   if(!e.target.closest('.ptc')){const c=document.querySelector('.ptc');if(c){c.remove();document.querySelectorAll('#chart .sel').forEach(n=>n.remove())}}
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,i=+b.dataset.i;
+  if(b.closest('#lpMenu')){
+    if(a==='lpReplace'){const e=draft.ex[i];if(!e)return;$('#lpItems').innerHTML=`<div class="lprep"><input id="lpName" data-i="${i}" list="exOpts" value="${esc(e.name)}" aria-label="New exercise name" autocomplete="off" enterkeyhint="done"><button class="btn main" data-act="lpDoReplace" data-i="${i}">Replace</button></div>`;placeLp();const n=$('#lpName');n.focus();n.select();return}
+    if(a==='lpDoReplace'){lpReplace(i);return}
+    closeLp(false);
+    if(a==='lpNote'){const x=draft.ex[i];if(!x)return;x.noteOpen=true;x.reopen=true;saveDraft();renderLog();const t=document.querySelector(`textarea[data-i="${i}"]`);if(t)t.focus();return}
+  }
   const D=+b.dataset.d,K=+b.dataset.k;
   if(a==='newR'){editing=fromTpl(b.dataset.t);saveEdit();renderLog();window.scrollTo(0,0)}
   else if(a==='editR'){const r=routines.find(x=>x.id===b.dataset.s);if(r){editing=JSON.parse(JSON.stringify(r));saveEdit();renderLog();window.scrollTo(0,0)}}
