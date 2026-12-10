@@ -1,6 +1,6 @@
 // FORMA service worker: app shell cached for offline use at the gym.
 // Bump VERSION whenever index.html or other shell files change so phones pick up the update.
-const VERSION = 'forma-v2';
+const VERSION = 'forma-v3';
 const SHELL = ['./', 'index.html', 'manifest.json', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

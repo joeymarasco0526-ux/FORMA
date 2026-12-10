@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>FORMA</title>
 <meta name="description" content="FORMA, a lifting tracker: log sets, follow splits, and chart your estimated one-rep max.">
 <meta name="theme-color" content="#121315">
@@ -41,20 +41,23 @@ button,input,select{font:inherit;color:inherit}
 
 <style>
 .top{background:var(--iron);color:#f1f1ef}
-.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:22px 14px}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:22px}
 .top h1{font:700 clamp(30px,8vw,44px)/1 Syncopate,"Barlow Condensed",sans-serif;letter-spacing:.14em;margin-right:-.14em}
 .top p{margin:4px 0 0;color:#b9bcc2;font-size:14px}.top p:empty{display:none}
 .bar{width:min(46%,260px);height:auto;flex:none}
-.tabs{display:flex;gap:4px;max-width:760px;margin:0 auto;padding:0 max(4vw,16px)}
-.tabs a{flex:1;text-align:center;padding:12px 6px;color:#b9bcc2;text-decoration:none;font:600 18px "Barlow Condensed",sans-serif;border-bottom:3px solid transparent;min-height:44px}
-.tabs a[aria-current=page]{color:#fff;border-color:#f1f1ef}
-.tabs a.gear{flex:none;width:48px;display:grid;place-items:center;padding:12px 0}
+.tabs{position:fixed;z-index:30;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(calc(100% - 28px),420px);display:flex;gap:2px;padding:6px;border-radius:999px;
+  background:color-mix(in srgb,var(--bg) 70%,transparent);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);
+  border:1px solid color-mix(in srgb,var(--ink) 9%,transparent);box-shadow:0 10px 30px rgba(0,0,0,.16),0 2px 6px rgba(0,0,0,.08)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.tabs{background:color-mix(in srgb,var(--bg) 96%,transparent)}}
+.tabs a{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:52px;padding:5px 2px;border-radius:999px;color:var(--mute);text-decoration:none;font:600 11px/1.1 Barlow,sans-serif;letter-spacing:.02em;-webkit-tap-highlight-color:transparent;transition:background .2s,color .2s}
+.tabs a svg{width:22px;height:22px}
+.tabs a[aria-current=page]{background:var(--ink);color:var(--bg)}
 .settings{background:var(--card);border-radius:14px;padding:14px;margin-top:16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 #restSeg button{padding:0 11px}
 .seg{display:inline-flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
 .seg button{border:0;background:none;min-height:40px;padding:0 18px;font-weight:600;cursor:pointer;color:var(--mute)}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.tabs a:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+.tabs a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 </style>
 <header class="top">
   <div class="wrap">
@@ -73,12 +76,6 @@ button,input,select{font:inherit;color:inherit}
       <rect x="233" y="18" width="10" height="54" rx="2.5" fill="none" stroke="#f1f1ef" stroke-width="2"/>
     </svg>
   </div>
-  <nav class="tabs">
-    <a href="#log" data-tab="log">Workout</a>
-    <a href="#progress" data-tab="progress">Progress</a>
-    <a href="#history" data-tab="history">History</a>
-    <a href="#settings" data-tab="settings" class="gear" aria-label="Settings"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a>
-  </nav>
 </header>
 
 <style>
@@ -115,7 +112,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .clock{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:baseline;padding:8px 0;background:var(--bg);border-bottom:1px solid var(--line)}
 .clock[hidden]{display:none}
 .clock b{font:700 28px "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
-.rest{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--iron);border-top:1px solid #2b2d31;color:#f1f1ef;box-shadow:0 -6px 24px #0004;padding:10px max(4vw,16px) calc(10px + env(safe-area-inset-bottom))}
+.rest{position:fixed;z-index:25;left:50%;transform:translateX(-50%);bottom:calc(86px + env(safe-area-inset-bottom));width:min(calc(100% - 28px),420px);background:var(--iron);border:1px solid #2b2d31;border-radius:22px;color:#f1f1ef;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:8px 10px}
 .rest>div{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:8px}
 .ring{position:relative;width:52px;height:52px;flex:none}
 .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
@@ -124,8 +121,10 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .rest .lbl{flex:1;font:600 15px Barlow,sans-serif;color:#b9bcc2}
 .rb{min-height:44px;min-width:52px;padding:0 10px;border:1px solid #3a3d42;border-radius:10px;background:none;color:inherit;font-weight:600;cursor:pointer;touch-action:manipulation}
 .rb.main{background:#f1f1ef;color:#121315;border-color:#f1f1ef}
-body.resting main.wrap{padding-bottom:150px}
-body.resting .toast{bottom:92px}
+main.wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
+body.resting main.wrap{padding-bottom:calc(190px + env(safe-area-inset-bottom))!important}
+.toast{bottom:calc(92px + env(safe-area-inset-bottom))!important;z-index:40}
+body.resting .toast{bottom:calc(166px + env(safe-area-inset-bottom))!important}
 .sw{position:relative;overflow:hidden;border-radius:10px}
 .swdel{position:absolute;top:0;right:0;bottom:0;width:88px;border:0;border-radius:0 10px 10px 0;background:var(--ink);color:var(--bg);font-weight:700;cursor:pointer}
 .sw:not(.act) .swdel:not(:focus){opacity:0}
@@ -288,6 +287,12 @@ h2{font-size:30px;margin-top:28px}
   </section>
 </main>
 <datalist id="exOpts"></datalist>
+<nav class="tabs" aria-label="Sections">
+  <a href="#log" data-tab="log"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg><span>Workout</span></a>
+  <a href="#progress" data-tab="progress"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg><span>Progress</span></a>
+  <a href="#history" data-tab="history"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>History</span></a>
+  <a href="#settings" data-tab="settings"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Settings</span></a>
+</nav>
 <div class="toast" id="toast" role="status"></div>
 <div class="rest" id="rest" hidden><div>
   <div class="ring" aria-hidden="true"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="22" stroke="#3a3d42"/><circle id="ringP" cx="26" cy="26" r="22" stroke="#f1f1ef" stroke-linecap="round" stroke-dasharray="138.2" stroke-dashoffset="0"/></svg><b id="restT" role="timer" aria-label="Rest time left">2:00</b></div>

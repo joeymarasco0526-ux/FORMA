@@ -10,7 +10,7 @@ A personal lifting tracker. Everything is in one file, `index.html`, with plain 
 - **While lifting:** each set has − / + steppers (5 lb or 2.5 kg, 1 rep) and a ✓ to mark it done. Checking a set starts a rest timer in a bar at the bottom (+30s, −30s, Skip; vibrates and beeps at the end). Sets that beat your best estimated 1RM, 5-rep or 10-rep record show a PR tag as you type. A workout clock runs at the top and the duration is saved. Tapping a weight shows the plates per side (45 lb / 20 kg bar). Swipe a set left to delete it.
 - **History tab:** Past workouts with edit, delete, total volume and duration. Swipe a workout left to delete it.
 - **Settings tab (gear icon):** lb/kg units, theme (Auto/Light/Dark), default rest time, deleting splits, and backup export/import.
-- **Look:** Monochrome black and white, a Syncopate wordmark, and a barbell drawn in SVG in the header.
+- **Look:** Monochrome black and white, a Syncopate wordmark, and a barbell drawn in SVG in the header. Tabs live in a floating frosted-glass bar at the bottom (Workout, Progress, History, Settings).
 
 ## Storage
 
