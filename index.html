@@ -50,13 +50,21 @@ button,input,select{font:inherit;color:inherit}
   transform:translateY(-100%);transition:transform .25s ease;cursor:pointer;pointer-events:none}
 .mini.on{transform:none;pointer-events:auto}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.mini{background:var(--bg)}}
-.tabs{position:fixed;z-index:30;left:50%;bottom:max(6px,calc(env(safe-area-inset-bottom) - 8px));transform:translateX(-50%);width:min(264px,calc(100vw - 96px));height:58px;display:flex;gap:2px;padding:4px;border-radius:999px;
+.tabs{position:fixed;z-index:30;left:50%;bottom:max(6px,calc(env(safe-area-inset-bottom) - 8px));transform:translateX(-50%);width:min(264px,calc(100vw - 96px));height:58px;display:flex;gap:2px;padding:4px;border-radius:999px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
   background:color-mix(in srgb,var(--bg) 70%,transparent);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);
   border:1px solid color-mix(in srgb,var(--ink) 9%,transparent);box-shadow:0 10px 30px rgba(0,0,0,.16),0 2px 6px rgba(0,0,0,.08)}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.tabs{background:color-mix(in srgb,var(--bg) 96%,transparent)}}
 .tabs a{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:0;height:50px;padding:0;border-radius:999px;color:var(--mute);text-decoration:none;font:600 11px/1.1 Barlow,sans-serif;letter-spacing:.02em;-webkit-tap-highlight-color:transparent;transition:background .2s,color .2s}
 .tabs a svg{width:25px;height:25px}
-.tabs a[aria-current=page]{background:var(--ink);color:var(--bg)}
+.tabs a{position:relative;z-index:1;-webkit-user-drag:none}
+.tabs a[aria-current=page]{color:var(--bg)}
+.tabs .pill{position:absolute;z-index:0;top:4px;left:0;height:50px;border-radius:999px;background:var(--ink);pointer-events:none;
+  transition:transform .38s cubic-bezier(.3,1.35,.45,1),width .38s cubic-bezier(.3,1.35,.45,1)}
+.tabs.init .pill{transition:none}
+.tabs.drag .pill{transition:transform .08s linear}
+.tabs.drag a[aria-current=page]{color:var(--mute)}
+.tabs.drag a.hot{color:var(--bg)}
+.hapt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;opacity:0;pointer-events:none}
 .settings{background:var(--card);border-radius:14px;padding:14px;margin-top:16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .seg{display:inline-flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
 .seg button{border:0;background:none;min-height:40px;padding:0 18px;font-weight:600;cursor:pointer;color:var(--mute)}
@@ -241,12 +249,14 @@ h2{font-size:30px;margin-top:28px}
   </section>
 </main>
 <datalist id="exOpts"></datalist>
-<nav class="tabs" aria-label="Sections">
-  <a href="#log" data-tab="log" aria-label="Workout"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg></a>
-  <a href="#progress" data-tab="progress" aria-label="Progress"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg></a>
-  <a href="#history" data-tab="history" aria-label="History"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></a>
-  <a href="#settings" data-tab="settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a>
+<nav class="tabs init" aria-label="Sections">
+  <span class="pill" aria-hidden="true"></span>
+  <a href="#log" data-tab="log" draggable="false" aria-label="Workout"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg></a>
+  <a href="#progress" data-tab="progress" draggable="false" aria-label="Progress"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg></a>
+  <a href="#history" data-tab="history" draggable="false" aria-label="History"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></a>
+  <a href="#settings" data-tab="settings" draggable="false" aria-label="Settings"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a>
 </nav>
+<input type="checkbox" switch id="hapt" class="hapt" tabindex="-1" aria-hidden="true"><label for="hapt" class="hapt" id="haptL" aria-hidden="true"></label>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -563,6 +573,8 @@ function render(){
   $('#exOpts').innerHTML=[...new Set([...names(),...PRESETS])].map(n=>`<option value="${esc(n)}">`).join('');
   if(tab==='log'&&editing&&document.activeElement&&document.activeElement.dataset.rf)return;
   document.querySelectorAll('.tabs a').forEach(a=>{if(a.dataset.tab===tab)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  if(!tabDrag)placePill(T.indexOf(tab),1);
+  if(lastTab&&lastTab!==tab)haptic();lastTab=tab;
   if(tab==='log')renderLog();else if(tab==='progress')renderProgress();else if(tab==='history')renderHistory();else{syncSeg();renderSettings()}
 }
 function exportData(){
@@ -588,6 +600,44 @@ $('#importFile').addEventListener('change',e=>{const f=e.target.files[0];e.targe
 document.addEventListener('keydown',e=>{const h=e.target.closest&&e.target.closest('[data-pt]');if(h&&(e.key==='Enter'||e.key===' ')){e.preventDefault();showPoint(+h.dataset.pt)}});
 if('IntersectionObserver' in window)new IntersectionObserver(([en])=>$('#mini').classList.toggle('on',!en.isIntersecting)).observe($('#pageTitle'));
 $('#mini').addEventListener('click',()=>window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}));
+/* ---------- tab bar: sliding capsule, drag, haptics ---------- */
+function haptic(){
+  try{if(navigator.vibrate&&navigator.vibrate(8))return}catch(e){}
+  try{$('#haptL').click()}catch(e){} // iOS 18+ Safari: toggling a switch checkbox gives a light tap
+}
+function placePill(i,sc,x){
+  const nav=$('.tabs'),a=nav.querySelectorAll('a')[i];if(!a)return;const pill=nav.querySelector('.pill');
+  pill.style.width=a.offsetWidth+'px';pill.style.transform=`translateX(${x==null?a.offsetLeft:x}px) scale(${sc})`;
+}
+let lastTab=null,tabDrag=null;
+(()=>{
+  const nav=$('.tabs'),links=[...nav.querySelectorAll('a')];
+  const idxAt=cx=>{let best=0,bd=1e9;links.forEach((a,i)=>{const r=a.getBoundingClientRect(),d=Math.abs(cx-(r.left+r.width/2));if(d<bd){bd=d;best=i}});return best};
+  const go=i=>{const h='#'+links[i].dataset.tab;if(location.hash!==h)location.hash=h.slice(1);else render()};
+  nav.addEventListener('pointerdown',e=>{
+    if(e.button>0)return;const i=idxAt(e.clientX);
+    tabDrag={id:e.pointerId,x0:e.clientX,i,moved:false};try{nav.setPointerCapture(e.pointerId)}catch(err){}
+  });
+  nav.addEventListener('pointermove',e=>{
+    const d=tabDrag;if(!d||e.pointerId!==d.id)return;
+    if(!d.moved){if(Math.abs(e.clientX-d.x0)<6)return;d.moved=true;nav.classList.add('drag')}
+    const nr=nav.getBoundingClientRect(),w=links[0].offsetWidth,pad=links[0].offsetLeft;
+    const x=Math.max(pad,Math.min(nr.width-pad-w-2,e.clientX-nr.left-w/2));
+    const i=idxAt(e.clientX);if(i!==d.i){d.i=i;haptic()}
+    links.forEach((a,k)=>a.classList.toggle('hot',k===i));placePill(i,1.08,x);
+  });
+  const end=e=>{
+    const d=tabDrag;if(!d||e.pointerId!==d.id)return;tabDrag=null;
+    nav.classList.remove('drag');links.forEach(a=>a.classList.remove('hot'));
+    if(e.type==='pointercancel'){render();return}
+    go(d.moved?d.i:idxAt(e.clientX));
+  };
+  nav.addEventListener('pointerup',end);nav.addEventListener('pointercancel',end);
+  // Pointer taps are handled above; keep the links' own navigation for keyboard use only.
+  nav.addEventListener('click',e=>{if(e.detail>0)e.preventDefault()});
+  addEventListener('resize',()=>{if(!tabDrag)placePill(links.findIndex(a=>a.hasAttribute('aria-current')),1)});
+  requestAnimationFrame(()=>requestAnimationFrame(()=>nav.classList.remove('init')));
+})();
 window.addEventListener('hashchange',render);
 $('#pick').addEventListener('change',e=>{pickName=e.target.value;renderProgress()});
 $('#exName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addEx(e.target.value);e.target.value=''}});
