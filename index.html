@@ -295,7 +295,8 @@ h2{margin-top:44px;font:700 20px/1.15 var(--head);letter-spacing:-.02em;color:va
 .hrow:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .hbody{padding:0 0 14px}
 .hbody .row{gap:4px;margin-top:6px}
-.pickbtn{display:inline-flex;align-items:center;gap:8px;max-width:100%;height:40px;margin-top:12px;padding:0 12px 0 14px;border:0;border-radius:10px;background:var(--card);color:var(--ink);font:600 16px/1 var(--sys);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pickbtn{display:inline-flex;align-items:center;gap:6px;width:auto;max-width:100%;min-height:40px;margin-top:12px;padding:0 14px 0 16px;border:0;border-radius:999px;background:light-dark(#f4f4f2,#1b1d20);color:var(--ink);font:600 16px/1.2 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pickbtn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .pickbtn span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pickbtn svg{flex:none;color:var(--mute)}
 .pickbtn:active{opacity:.7}
@@ -754,7 +755,7 @@ function renderProgress(){
   $('#recH').hidden=!ns.length;
   if(!ns.length){$('#pick').innerHTML='';closeSheet(false);$('#pBody').innerHTML='<p class="empty">Save a workout and your progress shows up here.</p>';$('#prs').innerHTML='';return}
   if(!ns.includes(pickName))pickName=ns[0];
-  $('#pick').innerHTML=`<button class="pickbtn" id="pickBtn" data-act="pickOpen" aria-haspopup="dialog" aria-expanded="${!!$('#psheet')}" aria-label="Exercise: ${esc(pickName)}"><span>${esc(pickName)}</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 9.5l4-4 4 4M8 14.5l4 4 4-4"/></svg></button>`;
+  $('#pick').innerHTML=`<button class="pickbtn" id="pickBtn" data-act="pickOpen" aria-haspopup="dialog" aria-expanded="${!!$('#psheet')}" aria-label="Exercise: ${esc(pickName)}"><span>${esc(pickName)}</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 9l4-4 4 4M8 15l4 4 4-4"/></svg></button>`;
   const s=series(pickName),first=s[0],last=s[s.length-1];
   const bestE=Math.max(...s.map(p=>p.e)),ch=last.e-first.e;
   const p5=repBest(pickName,5),p10=repBest(pickName,10);
