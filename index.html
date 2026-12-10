@@ -108,9 +108,6 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .set.done .ck{background:var(--bg);border-color:var(--bg);color:var(--ink)}
 .prt{margin-top:2px;padding:1px 2px;border-radius:4px;background:var(--ink);color:var(--bg);font:800 9px/1.2 Barlow,sans-serif;letter-spacing:.04em}
 .set.done .prt{background:var(--bg);color:var(--ink)}
-.clock{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:baseline;padding:8px 0;background:var(--bg);border-bottom:1px solid var(--line)}
-.clock[hidden]{display:none}
-.clock b{font:700 28px "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
 main.wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
 .toast{bottom:calc(92px + env(safe-area-inset-bottom))!important;z-index:40}
 .sw{position:relative;overflow:hidden;border-radius:10px}
@@ -154,7 +151,6 @@ main.wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
   <section id="v-log" hidden>
     <div id="rBody"></div>
     <div id="logArea">
-    <div class="clock" id="clock" hidden><span class="lab">Workout time</span><b id="clockT">0:00</b></div>
     <div id="dayTag"></div>
     <div id="exList"></div>
     <div class="add" id="addBox">
@@ -330,7 +326,6 @@ function renderLog(){
   $('#rBody').hidden=busy&&!editing;$('#logArea').hidden=!!editing;$('#endBtns').hidden=!busy;
   if(editing){renderEditor();return}
   if(!busy)renderRoutines();
-  $('#clock').hidden=!(busy&&draft.start);tick();
   $('#dayTag').innerHTML=draft.split?`<div class="tag">${esc(draft.split.day)} <span>·</span> <small style="font:500 15px Barlow,sans-serif;color:#b9bcc2">${esc(draft.split.name)}</small></div>`:'';
   const used=new Set(draft.ex.map(e=>e.name));
   $('#quick').innerHTML=(names().length?names().slice(0,8):PRESETS.slice(0,6)).filter(n=>!used.has(n)).map(n=>`<button class="chip" data-act="quick" data-n="${esc(n)}">+ ${esc(n)}</button>`).join('');
@@ -417,15 +412,8 @@ function celebrate(){
     h+=`<i style="--dx:${Math.round(Math.cos(a)*d)}px;--dy:${Math.round(Math.sin(a)*d+60)}px;--r:${Math.round(Math.random()*540-270)}deg"></i>`}
   b.innerHTML=h+'<b>NEW PR</b>';document.body.appendChild(b);setTimeout(()=>b.remove(),1500);
 }
-/* ---------- timers ---------- */
-const mmss=sec=>{sec=Math.max(0,Math.floor(sec));const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),x=String(sec%60).padStart(2,'0');return h?h+':'+String(m).padStart(2,'0')+':'+x:m+':'+x};
-function tick(){
-  const c=$('#clock');if(!c.hidden&&draft.start)$('#clockT').textContent=mmss((Date.now()-draft.start)/1000);
-}
-setInterval(tick,250);
 function addEx(name){
   name=name.trim();if(!name)return;
-  if(!draft.ex.length&&!draft.id&&!draft.start)draft.start=Date.now();
   const lt=lastTime(name);
   const sets=lt?validSets(lt.e).map(s=>({w:String(show(conv(+s.w,lt.w.u))),r:String(s.r)})):[{w:'',r:''}];
   draft.ex.push({name,sets});saveDraft();renderLog();
@@ -436,7 +424,7 @@ async function finish(){
   if(!store){toast('Still connecting — try again in a moment.');return}
   const w={id:draft.id||newId(),date:draft.id?(draft.date||today()):today(),ts:Date.now(),u:units,ex};
   if(draft.split)w.split={id:draft.split.id,name:draft.split.name,day:draft.split.day};
-  const dur=draft.start?Math.round((Date.now()-draft.start)/1000):draft.dur;if(dur>0)w.dur=dur;
+  if(draft.dur>0)w.dur=draft.dur;
   const prs=[];
   for(const e of ex){
     const best=Math.max(...e.sets.map(s=>e1rm(s.w,s.r)));
@@ -489,7 +477,7 @@ async function saveRoutine(){
 }
 function startDay(sid,di){
   const r=routines.find(x=>x.id===sid);if(!r||!r.days[di])return;const d=r.days[di];
-  draft={date:today(),start:Date.now(),split:{id:r.id,name:r.name,day:d.name},ex:[]};
+  draft={date:today(),split:{id:r.id,name:r.name,day:d.name},ex:[]};
   draft.ex=d.ex.map(x=>{const lt=lastTime(x.name);const pw=lt?show(Math.max(...validSets(lt.e).map(s=>conv(+s.w,lt.w.u)))):'';const rp=(String(x.reps).match(/\d+/)||[''])[0];
     return {name:x.name,target:x.sets+'×'+x.reps,sets:Array.from({length:Math.max(1,parseInt(x.sets)||3)},()=>({w:String(pw),r:rp}))}});
   saveDraft();if(location.hash==='#log')render();else location.hash='log';window.scrollTo(0,0);
@@ -594,7 +582,7 @@ function renderHistory(){
       <button class="btn" data-act="edit" data-id="${esc(w.id)}">Edit</button>
       <button class="btn ghost" data-act="del" data-id="${esc(w.id)}">Delete</button></div>
       <ul>${w.ex.map(e=>`<li><b>${esc(e.name)}</b> <span>${e.sets.map(s=>show(conv(s.w,w.u))+'×'+s.r).join(', ')}</span>${e.note?`<div class="prevnote" style="margin:2px 0 0">${esc(e.note)}</div>`:''}</li>`).join('')}</ul>
-      <p class="hint" style="margin-top:6px">Total volume ${Math.round(vol).toLocaleString()} ${units}${w.dur?` · ${w.dur>=3600?Math.floor(w.dur/3600)+' h '+Math.round(w.dur%3600/60)+' min':Math.max(1,Math.round(w.dur/60))+' min'}`:''}</p></div></div>`;
+      <p class="hint" style="margin-top:6px">Total volume ${Math.round(vol).toLocaleString()} ${units}</p></div></div>`;
   }).join('');
 }
 
@@ -687,7 +675,17 @@ document.addEventListener('click',e=>{
 });
 render();
 }
-if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+if('serviceWorker' in navigator&&location.protocol!=='file:'){
+  // When a new version takes over, reload once so the new page shows. Skipped on first install.
+  let hadSW=!!navigator.serviceWorker.controller,reloaded=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadSW){hadSW=true;return}if(reloaded)return;reloaded=true;location.reload()});
+  addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
+    // Home Screen apps often resume without reloading, so check for updates whenever FORMA comes back into view.
+    const check=()=>reg.update().catch(()=>{});
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check()});
+    setInterval(check,30*60*1000);
+  }).catch(()=>{}));
+}
 </script>
 </body>
 </html>
