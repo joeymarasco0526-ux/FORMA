@@ -71,7 +71,7 @@ button,input,select{font:inherit;color:inherit}
 .lpcard{position:absolute;width:min(280px,calc(100vw - 32px));border-radius:16px;overflow:hidden;background:light-dark(#fbfbfa,#2a2c30);color:var(--ink);box-shadow:0 18px 50px rgba(0,0,0,.28),0 2px 8px rgba(0,0,0,.12);animation:lppop .32s cubic-bezier(.3,1.35,.5,1)}
 @keyframes lppop{from{transform:scale(.88);opacity:0}to{transform:none;opacity:1}}
 @keyframes lpfade{from{opacity:0}}
-.lpt{padding:12px 16px 10px;font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lpt{padding:12px 16px 10px;font-size:13px;line-height:1.3;color:var(--mute);overflow-wrap:anywhere}
 .lpi{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:48px;padding:0 16px;border:0;border-top:.5px solid color-mix(in srgb,var(--ink) 16%,transparent);background:none;color:var(--ink);font:400 17px/1.2 var(--sys);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .lpi:active{background:color-mix(in srgb,var(--ink) 8%,transparent)}
 .lpi.danger{color:#e5484d}
@@ -165,7 +165,7 @@ main.wrap{padding-bottom:calc(max(6px,env(safe-area-inset-bottom) - 8px) + 90px)
   <section id="v-log" hidden>
     <div id="rBody"></div>
     <div id="logArea">
-    <div id="dayTag"></div>
+    <div id="dayTag" style="overflow-wrap:anywhere"></div>
     <div id="exList"></div>
     <div class="add" id="addBox">
       <div class="row">
@@ -189,11 +189,12 @@ main.wrap{padding-bottom:calc(max(6px,env(safe-area-inset-bottom) - 8px) + 90px)
 .splits{margin-top:8px}
 .srow{display:flex;align-items:center;gap:10px;min-height:60px;border-bottom:1px solid var(--line)}
 .srow>div{flex:1;min-width:0}
-.srow .dn{display:block;font-weight:600;font-size:17px}
+.srow .dn{display:block;font-weight:600;font-size:17px;line-height:1.25;overflow-wrap:anywhere}
+.srow>div{padding:10px 0}
 .srow .mute{font-size:14px}
 .srow.head{min-height:52px;margin-top:28px;border-bottom:1px solid var(--line)}
 .srow.head:first-child{margin-top:12px}
-.srow.head b{flex:1;font-size:20px;font-weight:700;letter-spacing:-.01em}
+.srow.head b{flex:1;min-width:0;padding:10px 0;font-size:20px;line-height:1.2;font-weight:700;letter-spacing:-.01em;overflow-wrap:anywhere}
 .day{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
 .day b{font:700 20px var(--sys)}
 .day p{margin:2px 0 0;font-size:14px;color:var(--mute)}
@@ -276,9 +277,9 @@ h2{margin-top:44px;font:700 20px/1.15 var(--head);letter-spacing:-.02em;color:va
 <style>
 .w{border-bottom:1px solid var(--line)}
 .hrow{display:flex;align-items:center;gap:10px;width:100%;min-height:64px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
-.hrow .d{font-weight:600;font-size:17px}
-.hrow .k{margin-left:8px;font-size:14px;color:var(--mute)}
-.hrow .v{margin-left:auto;font-size:15px;color:var(--mute);white-space:nowrap}
+.hrow .d{flex:none;font-weight:600;font-size:17px;white-space:nowrap}
+.hrow .k{flex:0 1 auto;margin-left:8px;min-width:0;font-size:14px;line-height:1.25;color:var(--mute);overflow-wrap:anywhere}
+.hrow .v{flex:none;padding-left:8px;margin-left:auto;font-size:15px;color:var(--mute);white-space:nowrap}
 .hrow:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .hbody{padding:0 0 14px}
 .hbody .row{gap:4px;margin-top:6px}
@@ -376,7 +377,10 @@ const fromTpl=k=>({id:newId(),name:k==='Blank split'?'':k,days:Object.entries(TP
 const saveEdit=()=>LS.set('lt-edit',editing);
 function nextDay(r){
   const last=sorted().find(w=>w.split&&w.split.id===r.id);if(!last)return 0;
-  const i=r.days.findIndex(d=>d.name===last.split.day);return i<0?0:(i+1)%r.days.length;
+  const n=r.days.length,di=last.split.di,ok=Number.isInteger(di)&&di>=0&&di<n;
+  // Saved position first (so same-named days rotate in order); older workouts only have the name.
+  let i=ok&&r.days[di].name===last.split.day?di:r.days.findIndex(d=>d.name===last.split.day);
+  if(i<0)i=ok?di:-1;return i<0?0:(i+1)%n;
 }
 
 const e1rm=(w,r)=>w>0&&r>0?(r===1?w:w*(1+r/30)):0;
@@ -561,7 +565,7 @@ async function finish(){
   if(!ex.length){toast('Add at least one set with weight and reps first.');return}
   if(!store){toast('Still connecting — try again in a moment.');return}
   const w={id:draft.id||newId(),date:draft.id?(draft.date||today()):today(),ts:Date.now(),u:units,ex};
-  if(draft.split)w.split={id:draft.split.id,name:draft.split.name,day:draft.split.day};
+  if(draft.split){w.split={id:draft.split.id,name:draft.split.name,day:draft.split.day};if(Number.isInteger(draft.split.di))w.split.di=draft.split.di}
   if(draft.dur>0)w.dur=draft.dur;
   const prs=prList(ex,w.id).map(esc);
   $('#finishBtn').disabled=true;
@@ -582,7 +586,7 @@ function renderRoutines(){
   const nu=nextUp(),r=nu&&nu.r;
   let top;
   if(nu){const di=nu.di,d=nu.d,n=d.ex.length;
-    top=`<div class="nextup"><p class="cap">Next up · ${esc(r.name)}</p><p class="dayn">${esc(d.name)}</p><p class="mute">${n} exercise${n===1?'':'s'}</p>
+    top=`<div class="nextup"><p class="cap">Next up</p><p class="dayn">${esc(d.name)}</p><p class="mute">${n} exercise${n===1?'':'s'}</p>
       <button class="btn main big" data-act="start" data-s="${esc(r.id)}" data-d="${di}">Start</button></div>
       <button class="linkbtn" data-act="splits" aria-expanded="${splitsOpen}" style="margin-top:6px">${splitsOpen?'Hide':'Change'}</button>`}
   else top=`<div class="nextup"><p class="dayn sm">No splits yet</p><p class="mute">Make a split and Start fills in your exercises and last weights.</p>
@@ -617,7 +621,9 @@ async function saveRoutine(){
 }
 function startDay(sid,di){
   const r=routines.find(x=>x.id===sid);if(!r||!r.days[di])return;const d=r.days[di];
-  draft={date:today(),split:{id:r.id,name:r.name,day:d.name},ex:[],pos:0,view:draft.view==='list'?'list':'focus'};
+  if(!d.ex.length){editing=JSON.parse(JSON.stringify(r));saveEdit();if(location.hash==='#log')render();else location.hash='log';window.scrollTo(0,0);
+    toast('Add exercises to '+esc(d.name)+' first.');const f=document.querySelector(`[data-act="addRex"][data-d="${di}"]`);if(f)f.focus({preventScroll:true});return}
+  draft={date:today(),split:{id:r.id,name:r.name,day:d.name,di},ex:[],pos:0,view:draft.view==='list'?'list':'focus'};
   draft.ex=d.ex.map(x=>{const lt=lastTime(x.name);const pw=lt?show(Math.max(...validSets(lt.e).map(s=>conv(+s.w,lt.w.u)))):'';const rp=(String(x.reps).match(/\d+/)||[''])[0];
     return {name:x.name,target:x.sets+'×'+x.reps,sets:Array.from({length:Math.max(1,parseInt(x.sets)||3)},()=>({w:String(pw),r:rp}))}});
   saveDraft();if(location.hash==='#log')render();else location.hash='log';window.scrollTo(0,0);
@@ -974,7 +980,7 @@ document.addEventListener('click',e=>{
   else if(a==='upDay'&&D>0){const t=editing.days[D];editing.days[D]=editing.days[D-1];editing.days[D-1]=t;saveEdit();renderEditor()}
   else if(a==='addRex'){editing.days[D].ex.push({name:'',sets:'3',reps:'8-12'});saveEdit();renderEditor();const ins=document.querySelectorAll(`input[data-rf="ex"][data-d="${D}"]`);if(ins.length)ins[ins.length-1].focus()}
   else if(a==='rmRex'){editing.days[D].ex.splice(K,1);saveEdit();renderEditor()}
-  else if(a==='start'){if(draft.ex.length&&!b.dataset.armed){b.dataset.armed=1;b.textContent='Tap again — replaces current workout';return}startDay(b.dataset.s,D)}
+  else if(a==='start'){const sr=routines.find(x=>x.id===b.dataset.s),sd=sr&&sr.days[D];if(draft.ex.length&&!b.dataset.armed&&sd&&sd.ex.length){b.dataset.armed=1;b.textContent='Tap again — replaces current workout';return}startDay(b.dataset.s,D)}
   else if(a==='addEx'){addEx($('#exName').value);$('#exName').value=''}
   else if(a==='quick')addEx(b.dataset.n);
   else if(a==='rmEx'){draft.ex.splice(i,1);if(draft.pos>i||draft.pos>=draft.ex.length)draft.pos=Math.max(0,(+draft.pos||0)-1);saveDraft();renderLog()}
