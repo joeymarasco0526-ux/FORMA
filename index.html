@@ -81,9 +81,14 @@ button,input,select{font:inherit;color:inherit}
 .hapt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;opacity:0;pointer-events:none}
 .settings{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-height:60px;padding:8px 0;border-bottom:1px solid var(--line)}
 .settings .lab{font-size:16px;color:var(--ink)}
-.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
-.seg button{border:0;background:none;min-height:40px;padding:0 18px;font-weight:600;cursor:pointer;color:var(--mute)}
-.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg{position:relative;isolation:isolate;display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr;padding:2px;border-radius:10px;background:light-dark(rgba(118,118,128,.12),rgba(118,118,128,.24))}
+.seg .thumb{position:absolute;top:2px;bottom:2px;left:0;z-index:-1;border-radius:8px;background:light-dark(#fff,#636366);box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04);transition:transform .32s cubic-bezier(.3,1.25,.5,1),width .32s cubic-bezier(.3,1.25,.5,1)}
+.seg.noanim .thumb{transition:none}
+.seg button{position:relative;min-width:0;min-height:34px;padding:0 16px;border:0;border-radius:8px;background:none;font:500 14px/1 var(--sys);color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.seg button[aria-pressed=true]{font-weight:600}
+.seg button+button::before{content:"";position:absolute;left:0;top:9px;bottom:9px;width:1px;transform:scaleX(.5);background:light-dark(rgba(60,60,67,.3),rgba(235,235,245,.24));transition:opacity .2s}
+.seg button[aria-pressed=true]::before,.seg button[aria-pressed=true]+button::before{opacity:0}
+.btn.danger{color:#e5484d}
 .tabs a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 </style>
 <header class="top">
@@ -874,9 +879,28 @@ function lpReplace(i){
 /* ---------- routing & events ---------- */
 function renderSettings(){
   renderReminders();
-  $('#splitSet').innerHTML=routines.length?routines.map(r=>`<div class="settings"><span style="flex:1;font-weight:500">${esc(r.name)}</span><button class="btn ghost" data-act="delR" data-s="${esc(r.id)}">Delete</button></div>`).join(''):'<p class="empty">No splits yet.</p>';
+  $('#splitSet').innerHTML=routines.length?routines.map(r=>`<div class="settings"><span style="flex:1;font-weight:500">${esc(r.name)}</span><button class="btn danger" data-act="delR" data-s="${esc(r.id)}">Delete</button></div>`).join(''):'<p class="empty">No splits yet.</p>';
 }
-function syncSeg(){const th=LS.get('lt-theme','auto');document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.u?x.dataset.u===units:x.dataset.t===th)))}
+/* iOS segmented controls: a thumb slides behind the selected option. It jumps
+   into place (no animation) when a control first appears or resizes. */
+const segRO=new ResizeObserver(es=>es.forEach(e=>placeThumb(e.target,false)));
+function placeThumb(sg,anim){
+  let t=sg.querySelector(':scope>.thumb');
+  if(!t){t=document.createElement('i');t.className='thumb';t.setAttribute('aria-hidden','true');sg.prepend(t);segRO.observe(sg);anim=false}
+  const b=sg.querySelector('button[aria-pressed=true]');t.style.opacity=b?'':'0';if(!b||!sg.offsetWidth)return;
+  if(!anim)sg.classList.add('noanim');
+  t.style.width=b.offsetWidth+'px';t.style.transform=`translateX(${b.offsetLeft}px)`;
+  if(!anim){void t.offsetWidth;sg.classList.remove('noanim')}
+}
+const segAll=()=>document.querySelectorAll('.seg').forEach(sg=>placeThumb(sg,false));
+new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.nodeType===1)(n.matches('.seg')?[n]:n.querySelectorAll('.seg')).forEach(sg=>placeThumb(sg,false))})
+  .observe($('#v-settings'),{childList:true,subtree:true});segAll();
+// Slide first (and tick), then let the action run.
+document.addEventListener('click',e=>{
+  const b=e.target.closest('.seg button');if(!b||b.disabled||b.getAttribute('aria-pressed')==='true')return;
+  const sg=b.closest('.seg');sg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));placeThumb(sg,true);haptic();
+},true);
+function syncSeg(){const th=LS.get('lt-theme','auto');document.querySelectorAll('.seg button[data-u],.seg button[data-t]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.u?x.dataset.u===units:x.dataset.t===th)))}
 function render(){
   const T=['log','progress','history','settings'];
   const tab=T.includes(location.hash.slice(1))?location.hash.slice(1):'log';
@@ -1025,7 +1049,7 @@ document.addEventListener('click',e=>{
   else if(a==='remOn')pushOn(b);
   else if(a==='remOff')pushOff(b);
   else if(a==='remDay'){const d=+b.dataset.d,ds=pushCfg.settings.days;pushCfg.settings.days=ds.includes(d)?ds.filter(x=>x!==d):[...ds,d].sort();b.setAttribute('aria-pressed',String(pushCfg.settings.days.includes(d)));pushSettings()}
-  else if(a==='remBk'){pushCfg.settings.backup=b.dataset.v==='1';renderReminders();pushSettings()}
+  else if(a==='remBk'){pushCfg.settings.backup=b.dataset.v==='1';pushSettings()}
   else if(a==='remTest'){b.disabled=true;b.textContent='Sending…';pushApi('test',{}).then(()=>toast('Test sent. It should appear on this phone in a few seconds.')).catch(e=>toast(e.status===404?'This phone isn’t registered any more. Turn reminders off and on again.':'Couldn’t send the test. Try again in a moment.')).finally(()=>{b.disabled=false;b.textContent='Send test'})}
   else if(a==='import')$('#importFile').click();
   else if(a==='discard'){if(b.dataset.armed){draft={date:today(),ex:[],view:draft.view};saveDraft();renderLog();delete b.dataset.armed;b.textContent='Clear this workout'}else{b.dataset.armed=1;b.textContent='Tap again to clear'}}
