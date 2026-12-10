@@ -1,17 +1,11 @@
 // Local stand-in for Supabase (auth + the REST calls FORMA makes), backed by
 // PGlite running the real migration so Row Level Security is the real thing.
 import { PGlite } from '@electric-sql/pglite';
-import http from 'http'; import fs from 'fs'; import crypto from 'crypto';
+import http from 'http'; import crypto from 'crypto';
+import { STUB, migrations } from './setup.mjs';
 const db = new PGlite();
-await db.exec(`create role anon nologin; create role authenticated nologin;
-create schema auth; grant usage on schema auth, public to anon, authenticated;
-create table auth.users (id uuid primary key, email text unique, raw_user_meta_data jsonb);
-create function auth.uid() returns uuid language sql stable as $$
-  select nullif(coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub', ''), '')::uuid $$;
-grant execute on function auth.uid() to anon, authenticated;
-alter default privileges in schema public grant all on tables to anon, authenticated;
-alter default privileges in schema public grant all on functions to anon, authenticated;`);
-await db.exec(fs.readFileSync(process.argv[2], 'utf8'));
+await db.exec(STUB);
+for (const m of migrations()) await db.exec(m);
 const CONFIRM = process.env.CONFIRM === '1';
 const pw = new Map(), toks = new Map(), refresh = new Map(), confirmed = new Set();
 let offline = false;
@@ -26,11 +20,23 @@ async function as(uid, fn) {
   if (uid) await db.query(`select set_config('request.jwt.claims',$1,true)`, [JSON.stringify({ sub: uid })]);
   try { const r = await fn(); await db.exec('commit'); return r; } catch (e) { await db.exec('rollback'); throw e; }
 }
-const send = (res, st, body) => { res.writeHead(st, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'apikey, authorization, content-type, prefer', 'Access-Control-Allow-Methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS' }); res.end(body === undefined ? '' : JSON.stringify(body)); };
+const send = (res, st, body) => { res.writeHead(st, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'apikey, authorization, content-type, prefer, x-upsert, cache-control', 'Access-Control-Allow-Methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS' }); res.end(body === undefined ? '' : JSON.stringify(body)); };
 const log = [];
+function filters(url, where, args) {
+  for (const [k, v] of url.searchParams) {
+    if (['select', 'order', 'limit', 'offset', 'on_conflict'].includes(k)) continue;
+    let mm = v.match(/^gt\.(.*)$/);
+    if (mm) { args.push(mm[1]); where.push(`"${k}" > $${args.length}`); continue; }
+    mm = v.match(/^eq\.(.*)$/);
+    if (mm) { args.push(mm[1]); where.push(`"${k}"::text = $${args.length}`); continue; }
+    mm = v.match(/^in\.\((.*)\)$/);
+    if (mm) { args.push(mm[1].split(',')); where.push(`"${k}"::text = any($${args.length}::text[])`); }
+  }
+}
 http.createServer(async (req, res) => {
-  const url = new URL(req.url, 'http://x'); let raw = ''; for await (const c of req) raw += c;
-  const body = raw ? JSON.parse(raw) : {}; const p = url.pathname;
+  const url = new URL(req.url, 'http://x'); const chunks = []; for await (const c of req) chunks.push(c);
+  const buf = Buffer.concat(chunks); const p = url.pathname;
+  let body = {}; if (!p.startsWith('/storage/') && buf.length) body = JSON.parse(buf.toString());
   if (req.method === 'OPTIONS') return send(res, 204);
   if (p.startsWith('/debug/')) {
     if (p === '/debug/offline') { offline = url.searchParams.get('v') === '1'; return send(res, 200, { offline }); }
@@ -38,7 +44,9 @@ http.createServer(async (req, res) => {
     if (p === '/debug/rows') return send(res, 200, (await db.query(`select 'workouts' t, u.email, w.id, w.deleted, w.updated_at, w.data from public.workouts w join auth.users u on u.id=w.user_id
       union all select 'splits', u.email, s.id, s.deleted, s.updated_at, s.data from public.splits s join auth.users u on u.id=s.user_id
       union all select 'settings', u.email, s.id, s.deleted, s.updated_at, s.data from public.settings s join auth.users u on u.id=s.user_id order by 1,2,3`)).rows);
-    if (p === '/debug/profiles') return send(res, 200, (await db.query('select p.username, u.email from public.profiles p join auth.users u on u.id=p.id')).rows);
+    if (p === '/debug/profiles') return send(res, 200, (await db.query('select p.username, p.display_name, p.avatar_url, p.invite_code, u.email from public.profiles p join auth.users u on u.id=p.id')).rows);
+    if (p === '/debug/friendships') return send(res, 200, (await db.query('select a.username requester, b.username addressee, f.status from public.friendships f join public.profiles a on a.id=f.requester join public.profiles b on b.id=f.addressee order by f.id')).rows);
+    if (p === '/debug/objects') return send(res, 200, (await db.query('select name, length(data) bytes from storage.objects')).rows);
     if (p === '/debug/expire') { for (const v of toks.values()) v.exp = 0; return send(res, 200, {}); }
   }
   if (offline) { req.socket.destroy(); return; }
@@ -70,19 +78,56 @@ http.createServer(async (req, res) => {
     if (p === '/auth/v1/user') { if (!uid) return send(res, 401, { msg: 'bad jwt' }); if (req.method === 'PUT') { const u = await userRow(uid); pw.set(u.email, body.password); } return send(res, 200, await userRow(uid)); }
     if (p === '/auth/v1/logout') { toks.delete(bearer); return send(res, 204); }
     if (p === '/auth/v1/recover') return send(res, 200, {});
-    if (p === '/rest/v1/rpc/username_available') return send(res, 200, (await as(uid, () => db.query('select public.username_available($1) a', [body.name]))).rows[0].a);
-    const m = p.match(/^\/rest\/v1\/(workouts|splits|settings|profiles)$/);
+    if (bearer && !uid && p.startsWith('/rest/')) return send(res, 401, { code: 'PGRST301', message: 'JWT expired' });
+    const rpc = p.match(/^\/rest\/v1\/rpc\/(\w+)$/);
+    if (rpc) {
+      const fn = rpc[1], keys = Object.keys(body);
+      const call = `public.${fn}(${keys.map((k, i) => `${k} => $${i + 1}`).join(',')})`;
+      const tableFn = fn === 'find_profile';
+      const r = await as(uid, () => db.query(tableFn ? `select * from ${call}` : `select ${call} as v`, keys.map(k => body[k])));
+      return send(res, 200, tableFn ? r.rows : r.rows[0].v);
+    }
+    const st = p.match(/^\/storage\/v1\/object\/(authenticated\/)?avatars\/(.+)$/);
+    if (st) {
+      if (!uid) return send(res, 400, { statusCode: '403', error: 'Unauthorized', message: 'Invalid JWT' });
+      const name = decodeURIComponent(st[2]);
+      if (req.method === 'POST') {
+        try {
+          const r = await as(uid, () => db.query(`insert into storage.objects (bucket_id,name,data) values ('avatars',$1,$2) on conflict (bucket_id,name) do update set data=excluded.data returning name`, [name, buf]));
+          if (!r.rows.length) throw new Error('rls');
+          return send(res, 200, { Key: 'avatars/' + name });
+        } catch (e) { return send(res, 400, { statusCode: '403', error: 'Unauthorized', message: 'new row violates row-level security policy' }); }
+      }
+      const r = await as(uid, () => db.query(`select data from storage.objects where bucket_id='avatars' and name=$1`, [name]));
+      if (!r.rows.length) return send(res, 400, { statusCode: '404', error: 'not_found', message: 'Object not found' });
+      res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Access-Control-Allow-Origin': '*' });
+      return res.end(Buffer.from(r.rows[0].data));
+    }
+    const m = p.match(/^\/rest\/v1\/(workouts|splits|settings|profiles|friendships)$/);
     if (m) {
       if (bearer && !uid) return send(res, 401, { code: 'PGRST301', message: 'JWT expired' });
       const t = m[1];
       if (req.method === 'GET') {
         const sel = url.searchParams.get('select').split(',').map(c => `"${c}"`).join(',');
         const where = [], args = [];
-        for (const [k, v] of url.searchParams) { const mm = v.match(/^(gt|eq)\.(.*)$/); if (mm && k !== 'select') { args.push(mm[2]); where.push(`"${k}" ${mm[1] === 'gt' ? '>' : '='} $${args.length}`); } }
+        filters(url, where, args);
         const ord = (url.searchParams.get('order') || '').split(',').filter(Boolean).map(o => { const [c, d] = o.split('.'); return `"${c}" ${d === 'desc' ? 'desc' : 'asc'}`; }).join(',');
         const sql = `select ${sel} from public.${t}${where.length ? ' where ' + where.join(' and ') : ''}${ord ? ' order by ' + ord : ''} limit ${+url.searchParams.get('limit') || 1000} offset ${+url.searchParams.get('offset') || 0}`;
         const rows = (await as(uid, () => db.query(sql, args))).rows.map(r => { for (const k in r) if (r[k] instanceof Date) r[k] = r[k].toISOString().replace('Z', '+00:00'); return r; });
         return send(res, 200, rows);
+      }
+      if (req.method === 'PATCH' || req.method === 'DELETE') {
+        const where = [], args = []; filters(url, where, args);
+        if (!where.length) return send(res, 400, { message: 'needs a filter' });
+        let sql;
+        if (req.method === 'PATCH') {
+          const ks = Object.keys(body), n0 = args.length;
+          ks.forEach(k => args.push(body[k]));
+          sql = `update public.${t} set ${ks.map((k, i) => `"${k}" = $${n0 + i + 1}`).join(',')} where ${where.join(' and ')} returning *`;
+        } else sql = `delete from public.${t} where ${where.join(' and ')} returning *`;
+        const r = await as(uid, () => db.query(sql, args));
+        const rep = (req.headers.prefer || '').includes('return=representation');
+        return send(res, rep ? 200 : 204, rep ? r.rows : undefined);
       }
       if (req.method === 'POST') {
         await as(uid, async () => { for (const r of body) await db.query(`insert into public.${t} (user_id,id,data,deleted,updated_at) values ($1,$2,$3,$4,$5)

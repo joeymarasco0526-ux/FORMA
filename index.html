@@ -115,11 +115,65 @@ html:has(.auth:not([hidden])){overflow:hidden}
 .toast{z-index:95}
 .settings.kv{flex-wrap:nowrap}
 .settings .val{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mute);font-size:16px}
+/* Profile button (App Store style), profile sheet and friends */
+.tophead{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.tophead h1{min-width:0}
+.me{flex:none;position:relative;display:grid;place-items:center;width:44px;height:44px;margin-right:-4px;padding:0;border:0;border-radius:50%;background:none;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.me[hidden]{display:none}
+.me .av{transition:transform .16s ease}
+.me:active .av{transform:scale(.88)}
+.me:focus-visible{outline:2px solid var(--ink);outline-offset:0}
+.av{flex:none;display:grid;place-items:center;width:36px;height:36px;overflow:hidden;border-radius:50%;background:light-dark(#636366,#d1d1d6);color:light-dark(#fff,#121315);font:600 15px/1 var(--sys);letter-spacing:.02em;user-select:none;-webkit-user-select:none}
+.av img{display:block;width:100%;height:100%;object-fit:cover}
+.av.anon{background:none;color:var(--ink)}
+.badge{position:absolute;top:1px;right:-1px;min-width:18px;height:18px;padding:0 5px;border:2px solid var(--bg);border-radius:9px;box-sizing:content-box;background:#e5484d;color:#fff;font:700 11px/18px var(--sys);font-style:normal;text-align:center}
+.badge[hidden]{display:none}
+.mini #miniT{pointer-events:none}
+.mini .me{position:absolute;right:max(8px,env(safe-area-inset-right));bottom:1px;margin:0}
+.me.sm .av{width:28px;height:28px;font-size:12px}
+.me.sm .badge{top:4px;right:3px;min-width:12px;height:14px;padding:0 3px;font-size:9px;line-height:14px;border-width:1.5px}
+.shback{grid-column:1;justify-self:start;display:flex;align-items:center;gap:2px;min-height:44px;margin-left:-10px;padding:0 8px 0 4px;border:0;background:none;color:var(--ink);font:400 17px var(--sys);cursor:pointer}
+.shback[hidden]{display:none}
+.prtop{display:flex;flex-direction:column;align-items:center;padding:10px 16px 16px;text-align:center}
+.av.big{width:72px;height:72px;padding:0;border:0;font-size:28px;cursor:pointer}
+.prname{margin:12px 0 0;font:700 22px/1.2 var(--head);overflow-wrap:anywhere}
+.pruser{margin:2px 0 0;color:var(--mute);font-size:15px;overflow-wrap:anywhere}
+.practs{display:flex;gap:2px;margin-top:6px}
+.practs .btn{min-height:40px;padding:8px 12px;font-size:15px}
+#nameForm{display:flex;gap:8px;width:100%;max-width:340px;margin-top:12px}
+#nameForm input{flex:1;min-width:0}
+.prrows{padding:0 16px calc(16px + env(safe-area-inset-bottom))}
+.prrows .settings:last-child{border-bottom:0}
+.prrows .settings .btn{min-height:40px;padding:8px 10px}
+.prlink{width:100%;border-width:0 0 1px;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.prlink:active{opacity:.7}
+.prlink .chev{flex:none;color:var(--mute);margin-left:-4px}
+.code{font-weight:600;letter-spacing:.08em;font-variant-numeric:tabular-nums}
+.badge.inl{position:static;border:0;box-sizing:border-box}
+.fradd{display:flex;gap:8px;padding:4px 16px 0}
+.fradd input{flex:1;min-width:0}
+.sheet .fradd input,.sheet #nameForm input{background:light-dark(rgba(118,118,128,.12),rgba(118,118,128,.24))}
+.sheet .fradd input:focus,.sheet #nameForm input:focus{background:light-dark(#fff,#1c1d20)}
+.fradd .btn[aria-busy=true]{opacity:.55;pointer-events:none}
+.frmsg{margin:8px 16px 0;font-size:14px;line-height:1.35;color:var(--mute)}
+.frmsg.bad{color:#e5484d}
+.frmsg:empty{display:none}
+.frrow{display:flex;align-items:center;gap:12px;min-height:60px;margin-left:16px;padding:8px 16px 8px 0;border-bottom:.5px solid color-mix(in srgb,var(--ink) 16%,transparent)}
+.frrow:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.av.sm{width:40px;height:40px;font-size:16px}
+.frwho{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.frwho b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500;font-size:17px}
+.frwho small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mute);font-size:14px}
+.frrow .btn{flex:none;min-height:36px;padding:6px 12px;font-size:15px}
+.frrow .btn.main{padding:6px 14px}
+.frhint,.frempty{margin:10px 16px;color:var(--mute);font-size:14px;line-height:1.4}
+.frhint{font-size:13px}
+.lpmenu{z-index:85}
 </style>
 <header class="top">
-  <div class="wrap"><h1 id="pageTitle">Workout</h1></div>
+  <div class="wrap tophead"><h1 id="pageTitle">Workout</h1><button class="me" id="meBtn" type="button" data-act="me" aria-haspopup="dialog" aria-expanded="false" aria-label="Profile" hidden><span class="av"></span><i class="badge" hidden></i></button></div>
 </header>
-<div class="mini" id="mini" aria-hidden="true">Workout</div>
+<div class="mini" id="mini"><span id="miniT" aria-hidden="true">Workout</span><button class="me sm" id="meMini" type="button" data-act="me" tabindex="-1" aria-hidden="true" hidden><span class="av"></span><i class="badge" hidden></i></button></div>
 
 <style>
 main.wrap{padding-top:14px;padding-bottom:80px}
@@ -376,8 +430,7 @@ h2{margin-top:44px;font:700 20px/1.15 var(--head);letter-spacing:-.02em;color:va
 .w li span{color:var(--mute)}
 </style>
   <section id="v-settings" hidden>
-    <div id="acctBox"></div>
-    <h2>General</h2>
+    <h2 style="margin-top:0">General</h2>
     <div class="settings">
       <span class="lab" style="flex:1">Weight units</span>
       <div class="seg"><button data-act="setU" data-u="lb" aria-pressed="true">lb</button><button data-act="setU" data-u="kg" aria-pressed="false">kg</button></div>
@@ -413,6 +466,7 @@ h2{margin-top:44px;font:700 20px/1.15 var(--head);letter-spacing:-.02em;color:va
 </nav>
 <input type="checkbox" switch id="hapt" class="hapt" tabindex="-1" aria-hidden="true"><label for="hapt" class="hapt" id="haptL" aria-hidden="true"></label>
 <div class="toast" id="toast" role="status"></div>
+<input type="file" id="meFile" accept="image/*" hidden>
 <div class="auth" id="auth" hidden>
   <form class="authcard" id="authForm" novalidate>
     <p class="authwm" aria-label="FORMA">FORMA</p>
@@ -782,11 +836,11 @@ function closeSheet(restore=true){
 }
 // Drag the handle (or header) down to dismiss.
 let shd=null;
-document.addEventListener('pointerdown',e=>{const h=e.target.closest('#psheet .grab,#psheet .shhead');if(!h||e.target.closest('button')||e.button>0)return;
+document.addEventListener('pointerdown',e=>{const h=e.target.closest('.sheetwrap .grab,.sheetwrap .shhead');if(!h||e.target.closest('button')||e.button>0)return;
   const sh=h.closest('.sheet');shd={sh,id:e.pointerId,y:e.clientY,dy:0};sh.classList.add('drag');try{h.setPointerCapture(e.pointerId)}catch(err){}});
 document.addEventListener('pointermove',e=>{if(!shd||e.pointerId!==shd.id)return;shd.dy=Math.max(0,e.clientY-shd.y);shd.sh.style.transform=`translateY(${shd.dy}px)`});
 function shEnd(e){if(!shd||e.pointerId!==shd.id)return;const d=shd;shd=null;d.sh.classList.remove('drag');
-  if(d.dy>90&&e.type==='pointerup')closeSheet();else d.sh.style.transform=''}
+  if(d.dy>90&&e.type==='pointerup'){if(d.sh.closest('#prsheet'))closeMe();else closeSheet()}else d.sh.style.transform=''}
 document.addEventListener('pointerup',shEnd);document.addEventListener('pointercancel',shEnd);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#psheet')){e.preventDefault();closeSheet()}});
 
@@ -935,7 +989,8 @@ const lpItem=(label,icon,attrs,danger)=>`<button class="lpi${danger?' danger':''
 let lp=null,lpJust=0,lpState=null;
 function openLp(kind,el){
   closeLp(false);let title,items;
-  if(kind==='ex'){const i=+el.dataset.i,e=draft.ex[i];if(!e)return;title=e.name;
+  if(kind==='fr'){const f=frById(el.dataset.fid);if(!f)return;title=showName(f.p)+(f.p.display_name?' · @'+f.p.username:'');items=lpItem('Remove friend','trash',`data-act="frRmAsk" data-fid="${esc(f.id)}"`,1)}
+  else if(kind==='ex'){const i=+el.dataset.i,e=draft.ex[i];if(!e)return;title=e.name;
     items=lpItem(e.note&&e.note.trim()?'Edit note':'Add note','note',`data-act="lpNote" data-i="${i}"`)+lpItem('Add set','plus',`data-act="addSet" data-i="${i}"`)
       +lpItem('Replace exercise','swap',`data-act="lpReplace" data-i="${i}"`)+lpItem('Remove exercise','trash',`data-act="rmEx" data-i="${i}"`,1)}
   else{const w=workouts.find(x=>x.id===el.dataset.id);if(!w)return;title=fmtShort(w.date)+(w.split?' · '+w.split.day:'');
@@ -943,7 +998,7 @@ function openLp(kind,el){
   const m=document.createElement('div');m.id='lpMenu';m.className='lpmenu';
   m.innerHTML=`<div class="lpcard" role="menu" aria-label="${esc(title)}"><div class="lpt">${esc(title)}</div><div id="lpItems">${items}</div></div>`;
   document.body.appendChild(m);
-  lpState={el,sel:kind==='ex'?`[data-lp="ex"][data-i="${el.dataset.i}"]`:`.hrow[data-id="${CSS.escape(el.dataset.id)}"]`};
+  lpState={el,sel:kind==='fr'?`.frrow[data-fid="${el.dataset.fid}"]`:kind==='ex'?`[data-lp="ex"][data-i="${el.dataset.i}"]`:`.hrow[data-id="${CSS.escape(el.dataset.id)}"]`};
   placeLp();m.querySelector('.lpi').focus({preventScroll:true});
 }
 // Just below the pressed item, or above it when there's no room above the tab bar.
@@ -982,7 +1037,7 @@ function lpReplace(i){
 
 /* ---------- routing & events ---------- */
 function renderSettings(){
-  renderAccount();renderReminders();
+  renderReminders();
   $('#splitSet').innerHTML=routines.length?routines.map(r=>`<div class="settings"><span style="flex:1;font-weight:500">${esc(r.name)}</span><button class="btn danger" data-act="delR" data-s="${esc(r.id)}">Delete</button></div>`).join(''):'<p class="empty">No splits yet.</p>';
 }
 /* iOS segmented controls: a thumb slides behind the selected option. It jumps
@@ -1006,11 +1061,12 @@ document.addEventListener('click',e=>{
 },true);
 function syncSeg(){const th=LS.get('lt-theme','auto');document.querySelectorAll('.seg button[data-u],.seg button[data-t]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.u?x.dataset.u===units:x.dataset.t===th)))}
 function render(){
+  if(typeof renderMe==='function')renderMe();
   const T=['log','progress','history','settings'];
   const tab=T.includes(location.hash.slice(1))?location.hash.slice(1):'log';
   for(const t of T)$('#v-'+t).hidden=t!==tab;
   const title={log:'Workout',progress:'Progress',history:'History',settings:'Settings'}[tab];
-  if($('#pageTitle').textContent!==title){$('#pageTitle').textContent=title;$('#mini').textContent=title;document.title=title+' · FORMA'}
+  if($('#pageTitle').textContent!==title){$('#pageTitle').textContent=title;$('#miniT').textContent=title;document.title=title+' · FORMA'}
   $('#exOpts').innerHTML=[...new Set([...names(),...PRESETS])].map(n=>`<option value="${esc(n)}">`).join('');
   if(tab==='log'&&editing&&document.activeElement&&document.activeElement.dataset.rf)return;
   document.querySelectorAll('.tabs a').forEach(a=>{if(a.dataset.tab===tab)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
@@ -1043,7 +1099,7 @@ async function importData(file){
 $('#importFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)importData(f)});
 document.addEventListener('keydown',e=>{const h=e.target.closest&&e.target.closest('[data-pt]');if(h&&(e.key==='Enter'||e.key===' ')){e.preventDefault();showPoint(+h.dataset.pt)}});
 if('IntersectionObserver' in window)new IntersectionObserver(([en])=>$('#mini').classList.toggle('on',!en.isIntersecting)).observe($('#pageTitle'));
-$('#mini').addEventListener('click',()=>window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}));
+$('#mini').addEventListener('click',e=>!e.target.closest('.me')&&window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}));
 /* ---------- tab bar: sliding capsule, drag, haptics ---------- */
 function haptic(){
   try{if(navigator.vibrate&&navigator.vibrate(8))return}catch(e){}
@@ -1097,6 +1153,10 @@ document.addEventListener('click',e=>{
   if(b.closest('#lpMenu')){
     if(a==='lpReplace'){const e=draft.ex[i];if(!e)return;$('#lpItems').innerHTML=`<div class="lprep"><input id="lpName" data-i="${i}" list="exOpts" value="${esc(e.name)}" aria-label="New exercise name" autocomplete="off" enterkeyhint="done"><button class="btn main" data-act="lpDoReplace" data-i="${i}">Replace</button></div>`;placeLp();const n=$('#lpName');n.focus();n.select();return}
     if(a==='lpDoReplace'){lpReplace(i);return}
+    if(a==='lpClose'){closeLp();return}
+    if(a==='frRmAsk'){const f=frById(b.dataset.fid);if(!f)return;$('#lpMenu .lpt').textContent='Remove @'+f.p.username+' as a friend?';
+      $('#lpItems').innerHTML=lpItem('Remove','trash',`data-act="frRm" data-fid="${esc(f.id)}"`,1)+`<button class="lpi" role="menuitem" data-act="lpClose"><span>Cancel</span></button>`;placeLp();$('#lpItems .lpi').focus();return}
+    if(a==='frRm'){const f=frById(b.dataset.fid);closeLp(false);frAct(()=>frDel(b.dataset.fid),f?'Removed @'+f.p.username+'.':'Friend removed.');return}
     closeLp(false);
     if(a==='lpNote'){const x=draft.ex[i];if(!x)return;x.noteOpen=true;x.reopen=true;saveDraft();renderLog();const t=document.querySelector(`textarea[data-i="${i}"]`);if(t)t.focus();return}
   }
@@ -1160,8 +1220,21 @@ document.addEventListener('click',e=>{
   else if(a==='import')$('#importFile').click();
   else if(a==='discard'){if(b.dataset.armed){draft={date:today(),ex:[],view:draft.view};saveDraft();renderLog();delete b.dataset.armed;b.textContent='Clear this workout'}else{b.dataset.armed=1;b.textContent='Tap again to clear'}}
   else if(a==='edit'){const w=workouts.find(x=>x.id===b.dataset.id);if(!w)return;draft={id:w.id,date:w.date,dur:w.dur,split:w.split||null,ex:w.ex.map(x=>({name:x.name,note:x.note||'',sets:x.sets.map(s=>({w:String(show(conv(s.w,w.u))),r:String(s.r)}))}))};saveDraft();if(location.hash==='#log')render();else location.hash='log';window.scrollTo(0,0)}
-  else if(a==='logout'){if(b.getAttribute('aria-busy'))return;const force=!!b.dataset.armed;b.setAttribute('aria-busy','true');b.textContent='Logging out…';
-    logout(force).then(ok=>{if(!ok){b.removeAttribute('aria-busy');b.dataset.armed=1;b.textContent='Not synced yet. Tap again to log out anyway'}})}
+  else if(a==='logout'){if(b.getAttribute('aria-busy'))return;
+    if(!b.dataset.armed){b.dataset.armed=1;const un=Object.keys(sync&&sync.dirty||{}).length;b.textContent=un?'Not synced yet. Tap again to log out anyway':'Tap again to log out';if(un)runSync();return}
+    b.setAttribute('aria-busy','true');b.textContent='Logging out…';closeMe(false);logout(true)}
+  else if(a==='me')openMe();
+  else if(a==='meClose')closeMe();
+  else if(a==='meBack'){prPage='me';renderPr();$('#prBody').scrollTop=0}
+  else if(a==='meFriends'){prPage='friends';renderPr();loadFriends(true).catch(()=>{})}
+  else if(a==='mePhoto')$('#meFile').click();
+  else if(a==='meName'){nameEdit=true;renderPr()}
+  else if(a==='meNameCancel'){nameEdit=false;renderPr()}
+  else if(a==='meCopy'){const c=prof&&prof.invite_code;if(c)copyText(c).then(ok=>toast(ok?'Code copied.':'Your code is '+esc(c)))}
+  else if(a==='meShare')shareCode();
+  else if(a==='frAcc'){const f=frById(b.dataset.fid);frAct(()=>rest('/rest/v1/friendships?id=eq.'+encodeURIComponent(b.dataset.fid),{method:'PATCH',headers:{Prefer:'return=minimal'},body:{status:'accepted'}}),f?'You and @'+f.p.username+' are now friends.':'')}
+  else if(a==='frDec')frAct(()=>frDel(b.dataset.fid),'Request declined.');
+  else if(a==='frCancel')frAct(()=>frDel(b.dataset.fid),'Request cancelled.');
   else if(a==='del'){if(b.dataset.armed){store&&store.del(b.dataset.id).catch(()=>toast('Couldn’t delete — try again.'))}else{b.dataset.armed=1;b.textContent='Tap again to delete'}}
 });
 /* ---------- accounts & sync (Supabase) ----------
@@ -1294,6 +1367,7 @@ async function runSync(){
     try{
       await pullAll();await pushAll();
       if(!syncAgain)setSyncState(Object.keys(sync.dirty).length?'syncing':'ok');
+      loadFriends().catch(()=>{});
       if(sync.hello&&!Object.keys(sync.dirty).length){delete sync.hello;saveSync();toast('Synced')}
     }catch(e){
       setSyncState(isNet(e)?'offline':(e.status===401&&!auth)?'':'error');
@@ -1305,7 +1379,7 @@ async function runSync(){
 }
 function setSyncState(st){
   syncState=st;const el=$('#syncStat');
-  const lo=st==='ok'&&document.querySelector('[data-act=logout][data-armed]');if(lo){delete lo.dataset.armed;lo.textContent='Log out'}
+  const lo=st==='ok'&&document.querySelector('[data-act=logout][data-armed]');if(lo&&!lo.getAttribute('aria-busy'))lo.textContent='Tap again to log out';
   if(el)el.textContent={syncing:'Syncing…',ok:'Synced',offline:'Offline, will sync later',error:'Couldn’t sync, will retry'}[st]||'';
 }
 addEventListener('online',()=>runSync());
@@ -1317,6 +1391,7 @@ setInterval(()=>{if(document.visibilityState==='visible')runSync()},120000);
 function clearLocalData(){
   ['lt-workouts','lt-routines','lt-draft','lt-edit'].forEach(k=>localStorage.removeItem(k));
   workouts=[];routines=[];draft={date:today(),ex:[]};editing=null;histOpen=new Set();
+  ['lt-profile','lt-avatar','lt-friends'].forEach(k=>localStorage.removeItem(k));prof=null;myPhoto=null;fr={list:[],at:0};
 }
 async function loggedIn(d){
   if(!d.user)d.user=await api('/auth/v1/user',{token:d.access_token});
@@ -1324,11 +1399,7 @@ async function loggedIn(d){
   if(sync&&sync.uid&&sync.uid!==d.user.id){clearLocalData();sync=null}
   setSession(d);
   if(!sync){sync={uid:auth.user.id,last:'',first:true,hello:true,dirty:{},mod:{}};saveSync()}
-  hideAuth();render();runSync();loadProfile();
-}
-async function loadProfile(){
-  try{const r=await rest('/rest/v1/profiles?select=username&id=eq.'+auth.user.id);
-    if(r&&r[0]&&r[0].username!==auth.username){auth.username=r[0].username;saveAuth();renderAccount()}}catch(e){}
+  hideAuth();render();runSync();loadProfile();loadFriends(true).catch(()=>{});
 }
 async function logout(force){
   if(Object.keys(sync&&sync.dirty||{}).length&&!force){await runSync();if(Object.keys(sync&&sync.dirty||{}).length)return false}
@@ -1336,16 +1407,6 @@ async function logout(force){
   if(t)api('/auth/v1/logout',{method:'POST',token:t}).catch(()=>{});
   clearLocalData();auth=null;sync=null;['lt-auth','lt-sync'].forEach(k=>localStorage.removeItem(k));
   setSyncState('');render();showAuth('login');return true;
-}
-function renderAccount(){
-  const box=$('#acctBox');if(!box)return;
-  if(!ACCOUNTS||!auth){box.innerHTML='';return}
-  box.innerHTML=`<h2 style="margin-top:0">Account</h2>
-    <div class="settings kv"><span class="lab" style="flex:1">Email</span><span class="val">${esc(auth.user.email||'')}</span></div>
-    <div class="settings kv"><span class="lab" style="flex:1">Username</span><span class="val">${auth.username?'@'+esc(auth.username):''}</span></div>
-    <div class="settings kv"><span class="lab" style="flex:1">Sync</span><span class="val" id="syncStat" aria-live="polite"></span></div>
-    <div class="settings"><button class="btn danger" data-act="logout" style="padding-left:0">Log out</button></div>`;
-  setSyncState(syncState||(navigator.onLine?(Object.keys(sync&&sync.dirty||{}).length?'syncing':'ok'):'offline'));
 }
 const AUTH_TXT={
   login:{sub:'Log in to sync your training.',go:'Continue',q:'New to FORMA?',sw:'Create account'},
@@ -1425,6 +1486,188 @@ $('#authForm').addEventListener('submit',async e=>{
   }catch(ex){err.textContent=authError(ex)}
   finally{go.removeAttribute('aria-busy')}
 });
+/* ---------- profile button, profile sheet, friends ---------- */
+let prof=LS.get('lt-profile',null);      // {username,display_name,avatar_url,invite_code}
+let myPhoto=LS.get('lt-avatar',null);    // {url,data}: my photo, kept for offline
+let fr=LS.get('lt-friends',null)||{list:[],at:0};
+let prPage='me',nameEdit=false,meKey='',frBusy=false;
+const avCache=new Map();
+const PERSON='<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10.2"/><circle cx="12" cy="10" r="3.4"/><path d="M5.9 18.7c1.4-2.3 3.6-3.5 6.1-3.5s4.7 1.2 6.1 3.5"/></svg>';
+const CHEV='<svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+const BACK='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+function initialsOf(n){n=String(n||'').trim();if(!n)return '';const w=n.split(/\s+/),f=s=>Array.from(s)[0]||'';return (w.length>1?f(w[0])+f(w[w.length-1]):f(w[0])).toUpperCase()}
+const avInner=(name,src)=>src?`<img src="${esc(src)}" alt="">`:esc(initialsOf(name));
+const myName=()=>prof&&prof.display_name||auth&&auth.username||'';
+const myPhotoSrc=()=>myPhoto&&prof&&prof.avatar_url&&myPhoto.url===prof.avatar_url?myPhoto.data:null;
+const incoming=()=>fr.list.filter(f=>f.incoming&&f.status==='pending');
+const showName=p=>p.display_name||p.username||'';
+function renderMe(){
+  const n=auth?incoming().length:0,key=[ACCOUNTS,!!auth,myName(),myPhotoSrc()?myPhoto.url:'',n].join('|');
+  if(key===meKey)return;meKey=key;
+  document.querySelectorAll('.me').forEach(b=>b.hidden=!ACCOUNTS);if(!ACCOUNTS)return;
+  const inner=auth?avInner(myName(),myPhotoSrc()):PERSON;
+  document.querySelectorAll('.me .av').forEach(a=>{a.classList.toggle('anon',!auth);a.innerHTML=inner});
+  document.querySelectorAll('.me .badge').forEach(x=>{x.hidden=!n;x.textContent=n>9?'9+':n});
+  $('#meBtn').setAttribute('aria-label',auth?(n?`Profile, ${n} friend request${n>1?'s':''}`:'Profile'):'Log in');
+}
+// Photos live in a private bucket, so they're fetched with the login and shown from memory.
+async function avatarBlob(url){
+  const go=async t=>fetch(SUPA_URL+'/storage/v1/object/authenticated/avatars/'+url.split('?')[0],{headers:{apikey:SUPA_KEY,Authorization:'Bearer '+t}});
+  let r=await go(await token());if(r.status===400||r.status===401)r=await go(await token(true));
+  if(!r.ok)throw new HttpErr(r.status,null);return r.blob();
+}
+const blobData=b=>new Promise((res,rej)=>{const f=new FileReader();f.onload=()=>res(f.result);f.onerror=rej;f.readAsDataURL(b)});
+function friendAv(url){if(!avCache.has(url)){const p=avatarBlob(url).then(b=>URL.createObjectURL(b));avCache.set(url,p);p.catch(()=>avCache.delete(url))}return avCache.get(url)}
+function hydrateAvatars(root){root.querySelectorAll('[data-avu]').forEach(el=>friendAv(el.dataset.avu).then(src=>{if(el.isConnected)el.innerHTML=`<img src="${esc(src)}" alt="">`}).catch(()=>{}))}
+async function loadProfile(){
+  if(!auth)return;
+  try{
+    const r=await rest('/rest/v1/profiles?select=username,display_name,avatar_url,invite_code&id=eq.'+auth.user.id);
+    if(!r||!r[0])return;prof=r[0];LS.set('lt-profile',prof);
+    if(prof.username&&prof.username!==auth.username){auth.username=prof.username;saveAuth()}
+    if(prof.avatar_url&&(!myPhoto||myPhoto.url!==prof.avatar_url)){myPhoto={url:prof.avatar_url,data:await blobData(await avatarBlob(prof.avatar_url))};LS.set('lt-avatar',myPhoto)}
+    if(!prof.avatar_url&&myPhoto){myPhoto=null;localStorage.removeItem('lt-avatar')}
+  }catch(e){}
+  renderMe();renderPr();
+}
+async function loadFriends(force){
+  if(!auth||!ACCOUNTS||(!force&&Date.now()-fr.at<30000))return;
+  const me=auth.user.id;
+  const fs=await rest('/rest/v1/friendships?select=id,requester,addressee,status,created_at&order=created_at.desc');
+  const ids=[...new Set(fs.map(f=>f.requester===me?f.addressee:f.requester))];
+  const ps=ids.length?await rest('/rest/v1/profiles?select=id,username,display_name,avatar_url&id=in.('+ids.join(',')+')'):[];
+  const pm=new Map(ps.map(p=>[p.id,p]));
+  fr={at:Date.now(),list:fs.map(f=>{const oid=f.requester===me?f.addressee:f.requester;return {id:f.id,status:f.status,incoming:f.addressee===me,p:pm.get(oid)||{id:oid,username:'?'}}})};
+  LS.set('lt-friends',fr);renderMe();renderPr();
+}
+function openMe(){
+  haptic();
+  if(!auth){if(ACCOUNTS)showAuth('login');return}
+  if($('#prsheet'))return;
+  prPage='me';nameEdit=false;
+  const w=document.createElement('div');w.id='prsheet';w.className='sheetwrap';
+  w.innerHTML=`<div class="sheetbg" data-act="meClose"></div><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="prTitle" tabindex="-1">
+    <div class="grab" aria-hidden="true"><i></i></div>
+    <div class="shhead"><button class="shback" data-act="meBack" hidden>${BACK}<span>Profile</span></button><h3 id="prTitle">Profile</h3><button class="shdone" data-act="meClose">Done</button></div>
+    <div class="shlist" id="prBody"></div></div>`;
+  document.body.appendChild(w);renderPr();
+  document.documentElement.style.overflow='hidden';$('#meBtn').setAttribute('aria-expanded','true');
+  void w.offsetWidth;w.classList.add('in');w.querySelector('.sheet').focus({preventScroll:true});
+  loadProfile();loadFriends(true).catch(()=>{});
+}
+function closeMe(restore=true){
+  const w=$('#prsheet');if(!w||w.dataset.closing)return;w.dataset.closing=1;closeLp(false);
+  const sh=w.querySelector('.sheet');sh.classList.remove('drag');sh.style.transform='';w.classList.remove('in');
+  document.documentElement.style.overflow='';const b=$('#meBtn');b.setAttribute('aria-expanded','false');if(restore)b.focus({preventScroll:true});
+  setTimeout(()=>w.remove(),340);
+}
+function renderPr(){
+  const body=$('#prBody');if(!body||!auth)return;
+  $('#prsheet .shback').hidden=prPage!=='friends';$('#prTitle').textContent=prPage==='friends'?'Friends':'Profile';
+  if(prPage==='friends'){
+    if(!$('#frAdd')){body.innerHTML=`<form class="fradd" id="frAdd" novalidate><input id="frQ" type="text" placeholder="Username or invite code" aria-label="Username or invite code" autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" maxlength="21"><button class="btn main" type="submit" id="frGo">Add</button></form>
+      <p class="frmsg" id="frMsg" role="status"></p><div id="frLists"></div>`;body.scrollTop=0}
+    $('#frLists').innerHTML=frLists();hydrateAvatars(body);return;
+  }
+  const a=document.activeElement;if(nameEdit&&a&&a.id==='nameIn'&&body.contains(a))return; // don't wipe typing
+  const p=prof||{username:auth.username},nm=showName(p),photo=myPhotoSrc();
+  const n=fr.list.filter(f=>f.status==='accepted').length,inc=incoming().length;
+  body.innerHTML=`<div class="prtop">
+      <button class="av big" data-act="mePhoto" aria-label="${photo?'Change photo':'Add photo'}">${avInner(nm,photo)}</button>
+      ${nameEdit?`<form id="nameForm" novalidate><input id="nameIn" maxlength="40" value="${esc(p.display_name||'')}" placeholder="Your name" aria-label="Your name" autocomplete="name" enterkeyhint="done"><button class="btn main" type="submit">Save</button></form>`:`<p class="prname">${esc(nm)}</p>`}
+      <p class="pruser">@${esc(p.username||'')}</p>
+      <div class="practs"><button class="btn" data-act="mePhoto">${photo||p.avatar_url?'Change photo':'Add photo'}</button>${nameEdit?'<button class="btn ghost" data-act="meNameCancel">Cancel</button>':'<button class="btn" data-act="meName">Edit name</button>'}</div>
+    </div>
+    <div class="prrows">
+      <div class="settings kv"><span class="lab" style="flex:1">Your code: <b class="code">${esc(p.invite_code||'······')}</b></span><button class="btn" data-act="meCopy"${p.invite_code?'':' disabled'}>Copy</button><button class="btn" data-act="meShare"${p.invite_code?'':' disabled'}>Share</button></div>
+      <button class="settings kv prlink" data-act="meFriends"><span class="lab" style="flex:1">Friends</span>${inc?`<i class="badge inl" aria-label="${inc} new">${inc}</i>`:''}<span class="val">${n}</span>${CHEV}</button>
+      <div class="settings kv"><span class="lab" style="flex:1">Email</span><span class="val">${esc(auth.user.email||'')}</span></div>
+      <div class="settings kv"><span class="lab" style="flex:1">Sync</span><span class="val" id="syncStat" aria-live="polite"></span></div>
+      <div class="settings"><button class="btn danger" data-act="logout" style="padding-left:0">Log out</button></div>
+    </div>`;
+  setSyncState(syncState||(navigator.onLine?(Object.keys(sync&&sync.dirty||{}).length?'syncing':'ok'):'offline'));
+  if(nameEdit){const i=$('#nameIn');i.focus();i.select()}
+}
+function frLists(){
+  const inc=incoming(),out=fr.list.filter(f=>!f.incoming&&f.status==='pending'),acc=fr.list.filter(f=>f.status==='accepted');
+  const who=f=>`<span class="av sm"${f.status==='accepted'&&f.p.avatar_url?` data-avu="${esc(f.p.avatar_url)}"`:''}>${esc(initialsOf(showName(f.p)))}</span><span class="frwho"><b>${esc(showName(f.p))}</b>${f.p.display_name?`<small>@${esc(f.p.username)}</small>`:''}</span>`;
+  let h='';
+  if(inc.length)h+=`<p class="pssec">Requests</p>`+inc.map(f=>`<div class="frrow">${who(f)}<button class="btn main" data-act="frAcc" data-fid="${f.id}">Accept</button><button class="btn" data-act="frDec" data-fid="${f.id}">Decline</button></div>`).join('');
+  if(out.length)h+=`<p class="pssec">Pending</p>`+out.map(f=>`<div class="frrow">${who(f)}<button class="btn" data-act="frCancel" data-fid="${f.id}">Cancel</button></div>`).join('');
+  h+=`<p class="pssec">Friends</p>`+(acc.length?acc.map(f=>`<div class="frrow" data-lp="fr" data-fid="${f.id}" tabindex="0" aria-label="${esc(showName(f.p))}, @${esc(f.p.username)}. Press and hold to remove.">${who(f)}</div>`).join('')+'<p class="frhint">Press and hold a friend to remove them.</p>'
+    :'<p class="frempty">No friends yet. Share your code, or add someone by their username.</p>');
+  return h;
+}
+const frById=id=>fr.list.find(f=>String(f.id)===String(id));
+function frMsg(t,bad){const m=$('#frMsg');if(m){m.textContent=t;m.classList.toggle('bad',!!bad)}}
+async function frAct(fn,okMsg){
+  if(frBusy)return;if(!navigator.onLine){toast('You’re offline. Try again when connected.');return}
+  frBusy=true;
+  try{await fn();if(okMsg)toast(okMsg)}catch(e){toast(isNet(e)?'You’re offline. Try again when connected.':'Something went wrong. Try again.')}
+  finally{frBusy=false;loadFriends(true).catch(()=>{})}
+}
+const frDel=id=>rest('/rest/v1/friendships?id=eq.'+encodeURIComponent(id),{method:'DELETE',headers:{Prefer:'return=minimal'}});
+async function addFriend(){
+  const inp=$('#frQ'),v=inp.value.trim().replace(/^@/,'');if(!v){inp.focus();return}
+  if(!navigator.onLine){frMsg('You’re offline. Connect and try again.',true);return}
+  const go=$('#frGo');go.setAttribute('aria-busy','true');frMsg('');
+  try{
+    const found=await rest('/rest/v1/rpc/find_profile',{method:'POST',body:{q:v}});
+    if(!found||!found[0]){frMsg('No one found with that username or code.',true);return}
+    const u='@'+found[0].username;
+    const r=await rest('/rest/v1/rpc/send_friend_request',{method:'POST',body:{q:v}});
+    const M={sent:['Request sent to '+u+'.'],accepted:['You and '+u+' are now friends.'],already_sent:['You already sent '+u+' a request.'],
+      friends:['You’re already friends with '+u+'.'],self:['That’s you. Share your code with a friend instead.',1],not_found:['No one found with that username or code.',1]}[r]||['Something went wrong. Try again.',1];
+    frMsg(M[0],M[1]);if(r==='sent'||r==='accepted'){inp.value='';haptic()}
+    loadFriends(true).catch(()=>{});
+  }catch(e){frMsg(isNet(e)?'You’re offline. Connect and try again.':'Something went wrong. Try again.',true)}
+  finally{go.removeAttribute('aria-busy')}
+}
+async function saveName(){
+  const v=$('#nameIn').value.trim().replace(/\s+/g,' ').slice(0,40);
+  if(!navigator.onLine){toast('You’re offline. Try again when connected.');return}
+  try{await rest('/rest/v1/profiles?id=eq.'+auth.user.id,{method:'PATCH',headers:{Prefer:'return=minimal'},body:{display_name:v||null}});
+    prof=Object.assign(prof||{username:auth.username},{display_name:v||null});LS.set('lt-profile',prof);nameEdit=false;$('#nameIn').blur();renderPr();renderMe();toast(v?'Name saved.':'Name removed.')}
+  catch(e){toast(isNet(e)?'You’re offline. Try again when connected.':'Couldn’t save your name. Try again.')}
+}
+// Pick a photo: centre-crop to a square, shrink to 256px, upload. It shows as a circle.
+async function squarePhoto(file){
+  const src=URL.createObjectURL(file);
+  try{const img=new Image();img.src=src;await img.decode();
+    const w=img.naturalWidth,h=img.naturalHeight,s=Math.min(w,h),c=document.createElement('canvas');c.width=c.height=256;
+    const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(img,(w-s)/2,(h-s)/2,s,s,0,0,256,256);
+    const blob=await new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('encode')),'image/jpeg',.86));
+    return {blob,data:c.toDataURL('image/jpeg',.86)};
+  }finally{URL.revokeObjectURL(src)}
+}
+async function uploadPhoto(file){
+  if(!navigator.onLine){toast('You’re offline. Connect to add a photo.');return}
+  let ph;try{ph=await squarePhoto(file)}catch(e){toast('Couldn’t read that photo. Try another one.');return}
+  toast('Uploading photo…');
+  try{
+    const path=auth.user.id+'/avatar.jpg';
+    const go=async t=>fetch(SUPA_URL+'/storage/v1/object/avatars/'+path,{method:'POST',headers:{apikey:SUPA_KEY,Authorization:'Bearer '+t,'Content-Type':'image/jpeg','x-upsert':'true','cache-control':'3600'},body:ph.blob});
+    let r=await go(await token());if(r.status===400||r.status===401)r=await go(await token(true));
+    if(!r.ok)throw new HttpErr(r.status,null);
+    const url=path+'?v='+Date.now();
+    await rest('/rest/v1/profiles?id=eq.'+auth.user.id,{method:'PATCH',headers:{Prefer:'return=minimal'},body:{avatar_url:url}});
+    prof=Object.assign(prof||{username:auth.username},{avatar_url:url});LS.set('lt-profile',prof);myPhoto={url,data:ph.data};LS.set('lt-avatar',myPhoto);
+    renderMe();renderPr();toast('Photo updated.');
+  }catch(e){toast(isNet(e)?'You’re offline. Try again when connected.':'Couldn’t upload that photo. Try again.')}
+}
+$('#meFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f&&auth)uploadPhoto(f)});
+async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch(e){
+  const ta=document.createElement('textarea');ta.value=t;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(x){}ta.remove();return ok}}
+async function shareCode(){
+  const code=prof&&prof.invite_code;if(!code)return;const url=location.origin+location.pathname,text=`Add me on FORMA. My code is ${code}.`;
+  if(navigator.share){try{await navigator.share({title:'FORMA',text,url})}catch(e){}return}
+  toast(await copyText(text+' '+url)?'Invite copied. Paste it to a friend.':'Your code is '+esc(code));
+}
+document.addEventListener('submit',e=>{
+  if(e.target.id==='frAdd'){e.preventDefault();addFriend()}
+  else if(e.target.id==='nameForm'){e.preventDefault();saveName()}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#prsheet')&&!$('#lpMenu')){e.preventDefault();if(nameEdit){nameEdit=false;renderPr()}else closeMe()}});
 // Links from emails (confirm sign-up, reset password) come back with the login in the address.
 let pendingLink=null;
 if(ACCOUNTS&&/(^|[#&])(access_token|error_description)=/.test(location.hash)){

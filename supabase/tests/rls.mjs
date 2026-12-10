@@ -1,21 +1,10 @@
 import { PGlite } from '@electric-sql/pglite';
-import fs from 'fs';
+import { STUB, migrations } from './setup.mjs';
 const db = new PGlite();
 const q = async (s, p) => (await db.query(s, p)).rows;
 const ex = s => db.exec(s);
-// Minimal stand-in for Supabase: roles, auth schema, auth.uid(), and its default grants.
-await ex(`
-create role anon nologin; create role authenticated nologin;
-create schema auth; grant usage on schema auth, public to anon, authenticated;
-create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb);
-create function auth.uid() returns uuid language sql stable as $$
-  select nullif(coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub', ''), '')::uuid $$;
-grant execute on function auth.uid() to anon, authenticated;
-alter default privileges in schema public grant all on tables to anon, authenticated;
-alter default privileges in schema public grant all on functions to anon, authenticated;
-`);
-await ex(fs.readFileSync(process.argv[2], 'utf8'));
-await ex(fs.readFileSync(process.argv[2], 'utf8')); // safe to run twice
+await ex(STUB);
+for (const m of migrations()) { await ex(m); await ex(m); } // safe to run twice
 const A = '11111111-1111-1111-1111-111111111111', B = '22222222-2222-2222-2222-222222222222';
 let pass = 0, fail = 0;
 const ok = (c, m) => { c ? pass++ : fail++; console.log((c ? 'PASS ' : 'FAIL ') + m); };
