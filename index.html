@@ -92,6 +92,29 @@ button,input,select{font:inherit;color:inherit}
 .seg button[aria-pressed=true]::before,.seg button[aria-pressed=true]+button::before{opacity:0}
 .btn.danger{color:#e5484d}
 .tabs a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+/* Account: log in / sign up screen and the Settings account rows */
+.auth{position:fixed;inset:0;z-index:90;display:flex;justify-content:center;align-items:center;overflow-y:auto;background:var(--bg);color:var(--ink);
+  padding:calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom))}
+.auth[hidden]{display:none}
+html:has(.auth:not([hidden])){overflow:hidden}
+.authcard{width:100%;max-width:360px;margin:auto 0;display:flex;flex-direction:column;gap:12px}
+.authwm{margin:0 0 4px;padding-left:.3em;text-align:center;font:700 26px/1 Syncopate,var(--sys);letter-spacing:.3em}
+.authsub{margin:0 0 18px;text-align:center;color:var(--mute);font-size:15px;line-height:1.4}
+.authcard input{width:100%;min-height:52px;padding:12px 16px;font-size:17px}
+.authcard input[hidden]{display:none}
+.authhint{margin:-4px 6px 0;font-size:13px;line-height:1.3;color:var(--mute)}
+.authhint.bad,.autherr{color:#e5484d}
+.authhint:empty,.autherr:empty{display:none}
+.autherr{margin:0 6px;font-size:14px;line-height:1.35}
+.authcard .btn.big{margin-top:6px}
+.authcard .btn[aria-busy=true]{opacity:.55;pointer-events:none}
+.authlink{align-self:center;min-height:40px;padding:8px;border:0;background:none;color:var(--ink);font:500 15px/1.2 var(--sys);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.authlink[hidden]{display:none}
+.authswitch{margin:0;text-align:center;color:var(--mute);font-size:15px}
+.authswitch .authlink{padding:8px 4px}
+.toast{z-index:95}
+.settings.kv{flex-wrap:nowrap}
+.settings .val{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mute);font-size:16px}
 </style>
 <header class="top">
   <div class="wrap"><h1 id="pageTitle">Workout</h1></div>
@@ -353,7 +376,8 @@ h2{margin-top:44px;font:700 20px/1.15 var(--head);letter-spacing:-.02em;color:va
 .w li span{color:var(--mute)}
 </style>
   <section id="v-settings" hidden>
-    <h2 style="margin-top:0">General</h2>
+    <div id="acctBox"></div>
+    <h2>General</h2>
     <div class="settings">
       <span class="lab" style="flex:1">Weight units</span>
       <div class="seg"><button data-act="setU" data-u="lb" aria-pressed="true">lb</button><button data-act="setU" data-u="kg" aria-pressed="false">kg</button></div>
@@ -389,6 +413,20 @@ h2{margin-top:44px;font:700 20px/1.15 var(--head);letter-spacing:-.02em;color:va
 </nav>
 <input type="checkbox" switch id="hapt" class="hapt" tabindex="-1" aria-hidden="true"><label for="hapt" class="hapt" id="haptL" aria-hidden="true"></label>
 <div class="toast" id="toast" role="status"></div>
+<div class="auth" id="auth" hidden>
+  <form class="authcard" id="authForm" novalidate>
+    <p class="authwm" aria-label="FORMA">FORMA</p>
+    <p class="authsub" id="authSub">Log in to sync your training.</p>
+    <input id="aEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="Email" aria-label="Email">
+    <input id="aUser" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="20" placeholder="Username" aria-label="Username" aria-describedby="aUserHint" hidden>
+    <p class="authhint" id="aUserHint" aria-live="polite"></p>
+    <input id="aPass" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password">
+    <p class="autherr" id="authErr" role="alert"></p>
+    <button class="btn main big" type="submit" id="authGo">Continue</button>
+    <button class="authlink" type="button" id="authForgot">Forgot password?</button>
+    <p class="authswitch"><span id="authQ">New to FORMA?</span> <button class="authlink" type="button" id="authSwitch">Create account</button></p>
+  </form>
+</div>
 
 <script>
 {
@@ -944,7 +982,7 @@ function lpReplace(i){
 
 /* ---------- routing & events ---------- */
 function renderSettings(){
-  renderReminders();
+  renderAccount();renderReminders();
   $('#splitSet').innerHTML=routines.length?routines.map(r=>`<div class="settings"><span style="flex:1;font-weight:500">${esc(r.name)}</span><button class="btn danger" data-act="delR" data-s="${esc(r.id)}">Delete</button></div>`).join(''):'<p class="empty">No splits yet.</p>';
 }
 /* iOS segmented controls: a thumb slides behind the selected option. It jumps
@@ -998,7 +1036,7 @@ async function importData(file){
     if(!ws.length&&!rs.length){toast('That file has no FORMA workouts or splits.');return}
     const merge=(cur,add)=>{const m=new Map(cur.map(x=>[x.id,x]));add.forEach(x=>m.set(x.id,x));return [...m.values()]};
     workouts=merge(LS.get('lt-workouts',[]),ws);routines=merge(LS.get('lt-routines',[]),rs);
-    LS.set('lt-workouts',workouts);LS.set('lt-routines',routines);render();
+    LS.set('lt-workouts',workouts);LS.set('lt-routines',routines);touchAll('workouts',ws);touchAll('splits',rs);render();
     toast('Imported '+ws.length+' workouts and '+rs.length+' splits.');
   }catch(e){toast('Couldn’t read that file. Pick a FORMA backup (.json).')}
 }
@@ -1101,9 +1139,9 @@ document.addEventListener('click',e=>{
   else if(a==='exTools'){draft.ex[i].tools=!draft.ex[i].tools;saveDraft();renderLog();const h=document.querySelector(`.exhead[data-i="${i}"]`);if(h)h.focus()}
   else if(a==='delNow'){store&&store.del(b.dataset.id).then(()=>toast('Workout deleted.')).catch(()=>toast('Couldn’t delete — try again.'))}
   else if(a==='ptClose'){b.closest('.ptc').remove();document.querySelectorAll('#chart .sel').forEach(n=>n.remove())}
-  else if(a==='setT'){const t=b.dataset.t;LS.set('lt-theme',t);if(t==='auto')delete document.documentElement.dataset.ft;else document.documentElement.dataset.ft=t;syncSeg();setTimeout(drawChart,0)}
+  else if(a==='setT'){const t=b.dataset.t;LS.set('lt-theme',t);touch('settings','main');if(t==='auto')delete document.documentElement.dataset.ft;else document.documentElement.dataset.ft=t;syncSeg();setTimeout(drawChart,0)}
   else if(a==='setU'&&b.dataset.u!==units){
-    const old=units;units=b.dataset.u;LS.set('lt-units',units);syncSeg();
+    const old=units;units=b.dataset.u;LS.set('lt-units',units);touch('settings','main');syncSeg();
     draft.ex.forEach(x=>x.sets.forEach(s=>{if(+s.w>0)s.w=String(show(conv(+s.w,old)))}));saveDraft();render()}
   else if(a==='free'){freeOpen=!freeOpen;renderLog();if(freeOpen)$('#exName').focus()}
   else if(a==='splits'){splitsOpen=!splitsOpen;if(!splitsOpen)freeOpen=false;renderLog()}
@@ -1122,8 +1160,287 @@ document.addEventListener('click',e=>{
   else if(a==='import')$('#importFile').click();
   else if(a==='discard'){if(b.dataset.armed){draft={date:today(),ex:[],view:draft.view};saveDraft();renderLog();delete b.dataset.armed;b.textContent='Clear this workout'}else{b.dataset.armed=1;b.textContent='Tap again to clear'}}
   else if(a==='edit'){const w=workouts.find(x=>x.id===b.dataset.id);if(!w)return;draft={id:w.id,date:w.date,dur:w.dur,split:w.split||null,ex:w.ex.map(x=>({name:x.name,note:x.note||'',sets:x.sets.map(s=>({w:String(show(conv(s.w,w.u))),r:String(s.r)}))}))};saveDraft();if(location.hash==='#log')render();else location.hash='log';window.scrollTo(0,0)}
+  else if(a==='logout'){if(b.getAttribute('aria-busy'))return;const force=!!b.dataset.armed;b.setAttribute('aria-busy','true');b.textContent='Logging out…';
+    logout(force).then(ok=>{if(!ok){b.removeAttribute('aria-busy');b.dataset.armed=1;b.textContent='Not synced yet. Tap again to log out anyway'}})}
   else if(a==='del'){if(b.dataset.armed){store&&store.del(b.dataset.id).catch(()=>toast('Couldn’t delete — try again.'))}else{b.dataset.armed=1;b.textContent='Tap again to delete'}}
 });
+/* ---------- accounts & sync (Supabase) ----------
+   Local-first: every change is saved on the phone straight away, then sent to
+   Supabase in the background. Each item carries the time it was last changed;
+   the newest change wins. Changes made offline are kept in a list and sent
+   when the connection comes back. */
+const DEV_SUPA=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&localStorage.getItem('lt-dev-supa');
+const SUPA_URL=DEV_SUPA||'https://hmrdnzzwsgtspzchfiht.supabase.co';
+const SUPA_KEY=DEV_SUPA?'dev':'__SUPA_ANON_KEY__'; // public "anon" key: safe in the app, Row Level Security guards the data
+const ACCOUNTS=!!SUPA_KEY&&!SUPA_KEY.startsWith('__');
+let auth=LS.get('lt-auth',null);   // {access_token,refresh_token,expires_at,user:{id,email},username}
+let sync=LS.get('lt-sync',null);   // {uid,last,first,dirty:{key:1},mod:{key:ms}}
+let syncState='',syncing=null,syncAgain=false,syncTimer=null,deferRender=false,authMode='login',userT=null;
+const saveAuth=()=>LS.set('lt-auth',auth),saveSync=()=>LS.set('lt-sync',sync);
+class HttpErr extends Error{constructor(st,b){b=b||{};super(b.msg||b.message||b.error_description||b.error||('HTTP '+st));this.status=st;this.code=b.error_code||b.code||'';this.body=b}}
+const isNet=e=>!(e instanceof HttpErr);
+async function api(path,{method='GET',body,token,headers}={}){
+  const h=Object.assign({apikey:SUPA_KEY},headers);
+  if(token)h.Authorization='Bearer '+token;
+  if(body!==undefined)h['Content-Type']='application/json';
+  const res=await fetch(SUPA_URL+path,{method,headers:h,body:body===undefined?undefined:JSON.stringify(body)});
+  const txt=await res.text();let d=null;try{d=txt?JSON.parse(txt):null}catch(e){}
+  if(!res.ok)throw new HttpErr(res.status,d);
+  return d;
+}
+const tsMs=s=>Date.parse(String(s).replace(/(\.\d{3})\d+/,'$1'));
+function setSession(d){
+  const u=d.user||(auth&&auth.user)||{},same=auth&&auth.user&&auth.user.id===u.id;
+  auth={access_token:d.access_token,refresh_token:d.refresh_token,expires_at:+d.expires_at||Math.floor(Date.now()/1000)+(+d.expires_in||3600),
+    user:{id:u.id,email:u.email},username:(u.user_metadata&&u.user_metadata.username)||(same&&auth.username)||''};
+  saveAuth();
+}
+let refreshing=null;
+async function token(force){
+  if(!auth)throw new HttpErr(401,{msg:'Logged out'});
+  const cur=LS.get('lt-auth',null);  // another tab may have refreshed already
+  if(cur&&auth&&cur.user&&cur.user.id===auth.user.id&&cur.expires_at>auth.expires_at)auth=cur;
+  if(!force&&auth.expires_at-90>Date.now()/1000)return auth.access_token;
+  if(!refreshing)refreshing=api('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:auth.refresh_token}})
+    .then(d=>{setSession(d);return auth.access_token})
+    .catch(e=>{if(!isNet(e)&&e.status>=400&&e.status<500)sessionEnded();throw e})
+    .finally(()=>{refreshing=null});
+  return refreshing;
+}
+// Calls that need the login. If the server says it has run out early, renew it once and retry.
+async function rest(path,o={}){
+  try{return await api(path,Object.assign({},o,{token:await token()}))}
+  catch(e){if(e instanceof HttpErr&&e.status===401&&auth)return api(path,Object.assign({},o,{token:await token(true)}));throw e}
+}
+// The login was revoked or expired for good: ask to log in again. Data stays on the
+// phone and syncs once the same account logs back in.
+function sessionEnded(){auth=null;localStorage.removeItem('lt-auth');showAuth('login','Please log in again.')}
+
+/* ---- what changed ---- */
+const KEYS={workouts:'lt-workouts',splits:'lt-routines'};
+function touch(t,id){
+  if(!sync)return;const k=t+':'+id;
+  sync.mod[k]=Math.max(Date.now(),(sync.mod[k]||0)+1);sync.dirty[k]=1;saveSync();
+  setSyncState(navigator.onLine?'syncing':'offline');schedSync();
+}
+const touchAll=(t,list)=>list.forEach(x=>touch(t,x.id));
+for(const [f,t] of [['save','workouts'],['saveR','splits']]){const o=local[f];local[f]=x=>{const p=o(x);touch(t,x.id);return p}}
+for(const [f,t] of [['del','workouts'],['delR','splits']]){const o=local[f];local[f]=id=>{const p=o(id);touch(t,id);return p}}
+const settingsData=()=>({units,theme:LS.get('lt-theme','auto')});
+function applySettings(d){
+  if(d.theme==='auto'||d.theme==='light'||d.theme==='dark'){LS.set('lt-theme',d.theme);if(d.theme==='auto')delete document.documentElement.dataset.ft;else document.documentElement.dataset.ft=d.theme}
+  if((d.units==='lb'||d.units==='kg')&&d.units!==units){
+    const old=units;units=d.units;LS.set('lt-units',units);
+    draft.ex.forEach(x=>x.sets.forEach(s=>{if(+s.w>0)s.w=String(show(conv(+s.w,old)))}));saveDraft();
+  }
+}
+const validItem=(t,d)=>d&&typeof d==='object'&&(t==='settings'||(t==='workouts'?typeof d.date==='string'&&Array.isArray(d.ex):Array.isArray(d.days)));
+
+/* ---- send and fetch ---- */
+async function pushAll(){
+  const keys=Object.keys(sync.dirty);if(!keys.length)return;
+  const snap={},by={};
+  for(const k of keys){
+    snap[k]=sync.mod[k];const i=k.indexOf(':'),t=k.slice(0,i),id=k.slice(i+1);
+    const data=t==='settings'?settingsData():(t==='workouts'?workouts:routines).find(x=>x.id===id)||null;
+    (by[t]=by[t]||[]).push({user_id:auth.user.id,id,data,deleted:!data,updated_at:new Date(sync.mod[k]||Date.now()).toISOString()});
+  }
+  for(const t in by)for(let i=0;i<by[t].length;i+=200)
+    await rest('/rest/v1/'+t+'?on_conflict=user_id,id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:by[t].slice(i,i+200)});
+  for(const k of keys)if(sync.mod[k]===snap[k])delete sync.dirty[k];
+  saveSync();
+}
+async function pullAll(){
+  // A small overlap so a write that landed while we were last fetching is not missed.
+  const since=sync.first||!sync.last?'1970-01-01T00:00:00Z':new Date(tsMs(sync.last)-120000).toISOString();
+  const rows=[];let last=sync.last||'';
+  for(const t of ['workouts','splits','settings'])for(let from=0;;from+=500){
+    const got=await rest(`/rest/v1/${t}?select=id,data,deleted,updated_at,synced_at&synced_at=gt.${encodeURIComponent(since)}&order=synced_at.asc,id.asc&limit=500&offset=${from}`);
+    got.forEach(r=>{rows.push([t,r]);if(!last||tsMs(r.synced_at)>tsMs(last))last=r.synced_at});
+    if(got.length<500)break;
+  }
+  const maps={workouts:new Map(workouts.map(x=>[x.id,x])),splits:new Map(routines.map(x=>[x.id,x]))},ch={};
+  const local0=sync.first?new Set([...maps.workouts.keys()].map(id=>'workouts:'+id).concat([...maps.splits.keys()].map(id=>'splits:'+id),'settings:main')):null;
+  for(const [t,r] of rows){
+    const k=t+':'+r.id,rt=tsMs(r.updated_at),lm=sync.mod[k]||0;
+    if(local0)local0.delete(k);
+    if(sync.dirty[k]&&lm>=rt)continue;      // my newer change wins; it gets sent next
+    if(!sync.dirty[k]&&lm===rt)continue;    // already have this version
+    const gone=r.deleted||!validItem(t,r.data);
+    delete sync.dirty[k];sync.mod[k]=rt;
+    if(t==='settings'){if(!gone){applySettings(r.data);ch.settings=1}continue}
+    if(gone)maps[t].delete(r.id);else maps[t].set(r.id,Object.assign(r.data,{id:r.id}));
+    ch[t]=1;
+  }
+  if(ch.workouts){workouts=[...maps.workouts.values()];LS.set('lt-workouts',workouts)}
+  if(ch.splits){routines=[...maps.splits.values()];LS.set('lt-routines',routines)}
+  // First login on this phone: anything here that the account doesn't have yet gets uploaded.
+  if(local0){const now=Date.now();local0.forEach(k=>{sync.mod[k]=Math.max(now,sync.mod[k]||0);sync.dirty[k]=1});sync.first=false}
+  sync.last=last;saveSync();
+  if(ch.workouts||ch.splits||ch.settings){
+    const a=document.activeElement;
+    if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&!a.closest('#auth'))deferRender=true;else render();
+  }
+}
+document.addEventListener('focusout',()=>setTimeout(()=>{const a=document.activeElement;if(deferRender&&!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))){deferRender=false;render()}},0));
+function schedSync(ms){clearTimeout(syncTimer);syncTimer=setTimeout(runSync,ms==null?1500:ms)}
+async function runSync(){
+  if(!ACCOUNTS||!auth||!sync)return;
+  if(syncing){syncAgain=true;return syncing}
+  if(!navigator.onLine){setSyncState('offline');return}
+  clearTimeout(syncTimer);
+  setSyncState('syncing');
+  syncing=(async()=>{
+    try{
+      await pullAll();await pushAll();
+      if(!syncAgain)setSyncState(Object.keys(sync.dirty).length?'syncing':'ok');
+      if(sync.hello&&!Object.keys(sync.dirty).length){delete sync.hello;saveSync();toast('Synced')}
+    }catch(e){
+      setSyncState(isNet(e)?'offline':(e.status===401&&!auth)?'':'error');
+      if(auth)schedSync(60000);
+    }
+  })();
+  await syncing;syncing=null;
+  if(syncAgain){syncAgain=false;return runSync()}
+}
+function setSyncState(st){
+  syncState=st;const el=$('#syncStat');
+  const lo=st==='ok'&&document.querySelector('[data-act=logout][data-armed]');if(lo){delete lo.dataset.armed;lo.textContent='Log out'}
+  if(el)el.textContent={syncing:'Syncing…',ok:'Synced',offline:'Offline, will sync later',error:'Couldn’t sync, will retry'}[st]||'';
+}
+addEventListener('online',()=>runSync());
+addEventListener('offline',()=>setSyncState('offline'));
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')runSync()});
+setInterval(()=>{if(document.visibilityState==='visible')runSync()},120000);
+
+/* ---- log in, sign up, log out ---- */
+function clearLocalData(){
+  ['lt-workouts','lt-routines','lt-draft','lt-edit'].forEach(k=>localStorage.removeItem(k));
+  workouts=[];routines=[];draft={date:today(),ex:[]};editing=null;histOpen=new Set();
+}
+async function loggedIn(d){
+  if(!d.user)d.user=await api('/auth/v1/user',{token:d.access_token});
+  // Data left by a different account (one that never logged out) stays private to it.
+  if(sync&&sync.uid&&sync.uid!==d.user.id){clearLocalData();sync=null}
+  setSession(d);
+  if(!sync){sync={uid:auth.user.id,last:'',first:true,hello:true,dirty:{},mod:{}};saveSync()}
+  hideAuth();render();runSync();loadProfile();
+}
+async function loadProfile(){
+  try{const r=await rest('/rest/v1/profiles?select=username&id=eq.'+auth.user.id);
+    if(r&&r[0]&&r[0].username!==auth.username){auth.username=r[0].username;saveAuth();renderAccount()}}catch(e){}
+}
+async function logout(force){
+  if(Object.keys(sync&&sync.dirty||{}).length&&!force){await runSync();if(Object.keys(sync&&sync.dirty||{}).length)return false}
+  const t=auth&&auth.access_token;
+  if(t)api('/auth/v1/logout',{method:'POST',token:t}).catch(()=>{});
+  clearLocalData();auth=null;sync=null;['lt-auth','lt-sync'].forEach(k=>localStorage.removeItem(k));
+  setSyncState('');render();showAuth('login');return true;
+}
+function renderAccount(){
+  const box=$('#acctBox');if(!box)return;
+  if(!ACCOUNTS||!auth){box.innerHTML='';return}
+  box.innerHTML=`<h2 style="margin-top:0">Account</h2>
+    <div class="settings kv"><span class="lab" style="flex:1">Email</span><span class="val">${esc(auth.user.email||'')}</span></div>
+    <div class="settings kv"><span class="lab" style="flex:1">Username</span><span class="val">${auth.username?'@'+esc(auth.username):''}</span></div>
+    <div class="settings kv"><span class="lab" style="flex:1">Sync</span><span class="val" id="syncStat" aria-live="polite"></span></div>
+    <div class="settings"><button class="btn danger" data-act="logout" style="padding-left:0">Log out</button></div>`;
+  setSyncState(syncState||(navigator.onLine?(Object.keys(sync&&sync.dirty||{}).length?'syncing':'ok'):'offline'));
+}
+const AUTH_TXT={
+  login:{sub:'Log in to sync your training.',go:'Continue',q:'New to FORMA?',sw:'Create account'},
+  signup:{sub:'Create an account to sync your training.',go:'Continue',q:'Have an account?',sw:'Log in'},
+  forgot:{sub:'Enter your email and we’ll send a link to reset your password.',go:'Send reset link',q:'',sw:'Back to log in'},
+  reset:{sub:'Choose a new password.',go:'Continue',q:'',sw:''},
+  check:{sub:'',go:'Back to log in',q:'',sw:''}
+};
+function showAuth(mode,msg){
+  authMode=mode;const T=AUTH_TXT[mode],a=$('#auth');
+  a.hidden=false;document.querySelectorAll('body>header,body>main,body>nav,#mini').forEach(x=>x.inert=true);
+  $('#authSub').textContent=msg&&mode==='check'?msg:T.sub;
+  $('#aEmail').hidden=mode==='reset'||mode==='check';
+  $('#aUser').hidden=mode!=='signup';$('#aUserHint').textContent=mode==='signup'?'3–20 lowercase letters, numbers or _':'';$('#aUserHint').classList.remove('bad');
+  $('#aPass').hidden=mode==='forgot'||mode==='check';
+  $('#aPass').autocomplete=mode==='login'?'current-password':'new-password';
+  $('#aPass').placeholder=mode==='reset'?'New password':'Password';
+  $('#authErr').textContent=msg&&mode!=='check'?msg:'';
+  $('#authGo').textContent=T.go;
+  $('#authForgot').hidden=mode!=='login';
+  $('#authQ').textContent=T.q;$('#authSwitch').textContent=T.sw;$('#authSwitch').parentNode.hidden=!T.sw;
+}
+function hideAuth(){['#aEmail','#aUser','#aPass'].forEach(q=>$(q).value='');$('#auth').hidden=true;document.querySelectorAll('body>header,body>main,body>nav,#mini').forEach(x=>x.inert=false)}
+const USER_RE=/^[a-z0-9_]{3,20}$/;
+$('#aUser').addEventListener('input',e=>{
+  const v=e.target.value.toLowerCase().replace(/[^a-z0-9_]/g,'');if(v!==e.target.value)e.target.value=v;
+  const h=$('#aUserHint');clearTimeout(userT);h.classList.remove('bad');
+  if(!v){h.textContent='3–20 lowercase letters, numbers or _';return}
+  if(v.length<3){h.textContent='At least 3 characters.';return}
+  h.textContent='Checking…';
+  userT=setTimeout(async()=>{try{const ok=await api('/rest/v1/rpc/username_available',{method:'POST',body:{name:v}});
+    if($('#aUser').value!==v)return;h.textContent=ok?'@'+v+' is available.':'@'+v+' is taken.';h.classList.toggle('bad',!ok)}catch(err){h.textContent=''}},400);
+});
+$('#authSwitch').addEventListener('click',()=>showAuth(authMode==='login'?'signup':'login'));
+$('#authForgot').addEventListener('click',()=>showAuth('forgot'));
+function authError(e){
+  if(isNet(e))return 'You’re offline. Connect to the internet and try again.';
+  const c=e.code,m=String(e.message||'');
+  if(c==='invalid_credentials'||/invalid login/i.test(m))return 'Wrong email or password.';
+  if(c==='email_not_confirmed'||/not confirmed/i.test(m))return 'Confirm your email first: tap the link we sent you.';
+  if(c==='user_already_exists'||c==='email_exists'||/already registered/i.test(m))return 'That email already has an account. Log in instead.';
+  if(c==='weak_password'||/password/i.test(m)&&/least|weak|short/i.test(m))return 'Use a longer password (at least 8 characters).';
+  if(c==='over_email_send_rate_limit'||e.status===429)return 'Too many tries. Wait a few minutes and try again.';
+  if(c==='validation_failed'&&/email/i.test(m))return 'Enter a valid email address.';
+  if(c==='unexpected_failure'||/database error/i.test(m))return 'That username was just taken. Try another.';
+  if(c==='same_password')return 'Pick a password you haven’t used here before.';
+  return 'Something went wrong. Try again.';
+}
+const backTo=()=>location.origin+location.pathname;
+$('#authForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const go=$('#authGo'),err=$('#authErr');if(go.getAttribute('aria-busy')==='true')return;
+  if(authMode==='check'){showAuth('login');return}
+  const email=$('#aEmail').value.trim().toLowerCase(),pass=$('#aPass').value,user=$('#aUser').value;
+  err.textContent='';
+  if(authMode!=='reset'&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){err.textContent='Enter a valid email address.';$('#aEmail').focus();return}
+  if(authMode==='signup'&&!USER_RE.test(user)){err.textContent='Usernames are 3–20 lowercase letters, numbers or underscores.';$('#aUser').focus();return}
+  if((authMode==='signup'||authMode==='reset')&&pass.length<8){err.textContent='Use at least 8 characters for your password.';$('#aPass').focus();return}
+  if(authMode==='login'&&!pass){err.textContent='Enter your password.';$('#aPass').focus();return}
+  go.setAttribute('aria-busy','true');
+  try{
+    if(authMode==='login'){
+      await loggedIn(await api('/auth/v1/token?grant_type=password',{method:'POST',body:{email,password:pass}}));
+    }else if(authMode==='signup'){
+      if(!await api('/rest/v1/rpc/username_available',{method:'POST',body:{name:user}})){err.textContent='@'+user+' is taken. Try another.';$('#aUser').focus();return}
+      const d=await api('/auth/v1/signup?redirect_to='+encodeURIComponent(backTo()),{method:'POST',body:{email,password:pass,data:{username:user}}});
+      if(d&&d.access_token)await loggedIn(d);
+      else showAuth('check','Almost done. Tap the link we sent to '+email+' to confirm your account, then log in here.');
+    }else if(authMode==='forgot'){
+      await api('/auth/v1/recover?redirect_to='+encodeURIComponent(backTo()),{method:'POST',body:{email}});
+      showAuth('check','If '+email+' has an account, a reset link is on its way. Open it on this phone.');
+    }else if(authMode==='reset'){
+      await rest('/auth/v1/user',{method:'PUT',body:{password:pass}});
+      hideAuth();toast('Password changed.');
+    }
+    $('#aPass').value='';
+  }catch(ex){err.textContent=authError(ex)}
+  finally{go.removeAttribute('aria-busy')}
+});
+// Links from emails (confirm sign-up, reset password) come back with the login in the address.
+let pendingLink=null;
+if(ACCOUNTS&&/(^|[#&])(access_token|error_description)=/.test(location.hash)){
+  const p=new URLSearchParams(location.hash.slice(1));
+  history.replaceState(null,'',location.pathname+location.search);
+  pendingLink=p.get('error_description')?{error:p.get('error_code')==='otp_expired'?'That link has expired. Ask for a new one.':p.get('error_description').replace(/\+/g,' ')}
+    :{type:p.get('type'),d:{access_token:p.get('access_token'),refresh_token:p.get('refresh_token'),expires_at:p.get('expires_at'),expires_in:p.get('expires_in')}};
+}
+if(ACCOUNTS){
+  if(pendingLink&&pendingLink.d){
+    const {type,d}=pendingLink;
+    loggedIn(d).then(()=>{if(type==='recovery')showAuth('reset');else if(type==='signup')toast('Email confirmed. Welcome to FORMA.')})
+      .catch(e=>showAuth('login',isNet(e)?'You’re offline. Connect to the internet and try again.':'That link didn’t work. Log in or ask for a new one.'));
+  }else if(!auth)showAuth('login',pendingLink&&pendingLink.error);
+  else{if(!sync){sync={uid:auth.user.id,last:'',first:true,dirty:{},mod:{}};saveSync()}setTimeout(runSync,300);loadProfile()}
+}
 render();
 }
 if('serviceWorker' in navigator&&location.protocol!=='file:'){
