@@ -1,8 +1,8 @@
 // FORMA service worker: keeps the app working offline at the gym.
 // VERSION is rewritten with a timestamp by deploy.sh on every deploy,
 // so each deploy gets a fresh cache name and phones replace the old copy.
-const VERSION = 'forma-20261210-084522';
-const SHELL = ['./', 'index.html', 'manifest.json', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
+const VERSION = 'forma-20261210-085737';
+const SHELL = ['./', 'index.html', 'manifest.json', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'fonts/poppins-700.woff2', 'fonts/syncopate-700.woff2'];
 
 // Install: download a fresh copy of the app (skipping the browser's HTTP cache),
 // then take over right away instead of waiting for old tabs to close.
@@ -42,7 +42,7 @@ self.addEventListener('fetch', e => {
     return;
   }
 
-  // Icons, manifest and Google Fonts: cache first, filled as they load.
+  // Icons, fonts and manifest: cache first, filled as they load.
   if (url.origin === location.origin || url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
     e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => {
       if (res.ok || res.type === 'opaque') { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); }
