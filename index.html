@@ -205,8 +205,119 @@ span.av.big{cursor:default}
 .fscopy{position:sticky;bottom:-12px;margin-bottom:-12px;padding:14px 16px calc(26px + env(safe-area-inset-bottom));background:linear-gradient(transparent,light-dark(#fff,#1c1d20) 30%)}
 .fscopy .btn[disabled]{opacity:1;cursor:default}
 </style>
+<style>
+/* Messages: list, chat screen, new-message and chat-info sheets */
+.tabs{width:min(320px,calc(100vw - 48px))}
+.tbadge{position:absolute;top:4px;left:calc(50% + 3px);min-width:17px;height:17px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:#e5484d;color:#fff;font:700 11px/17px var(--sys);font-style:normal;text-align:center;letter-spacing:0;box-shadow:0 0 0 2px var(--bg);pointer-events:none}
+.tbadge[hidden]{display:none}
+.topbtns{flex:none;display:flex;align-items:center;gap:4px}
+.cbtn{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cbtn[hidden]{display:none}
+.cbtn:active svg{transform:scale(.88)}
+.cbtn svg{transition:transform .16s ease}
+.cbtn:focus-visible{outline:2px solid var(--ink);outline-offset:0}
+#v-messages .msearch{margin:2px 0 6px}
+#v-messages .msearch[hidden]{display:none}
+.sw.cvsw{border-radius:0}
+.cvrow{display:flex;align-items:center;gap:10px;width:100%;min-height:76px;padding:8px 0;border:0;border-bottom:.5px solid color-mix(in srgb,var(--ink) 14%,transparent);background:var(--bg);color:var(--ink);font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cvrow:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.cvdot{flex:none;width:9px;height:9px;margin-right:-2px;border-radius:50%}
+.cvrow.un .cvdot{background:var(--ink)}
+.av.md{width:52px;height:52px;font-size:19px}
+.avstack{position:relative;flex:none;display:block;width:52px;height:52px}
+.avstack .av{position:absolute;width:35px;height:35px;font-size:13px;box-shadow:0 0 0 2px var(--bg)}
+.avstack .av:first-child{top:0;left:0}
+.avstack .av:nth-child(2){right:0;bottom:0}
+.avstack .av:only-child{inset:0;width:100%;height:100%}
+.cvmid{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.cvtop{display:flex;align-items:center;gap:5px}
+.cvtop b{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;font-size:17px}
+.cvmuted{flex:none;display:grid;color:var(--mute)}
+.cvtop time{flex:none;margin-left:auto;padding-left:6px;color:var(--mute);font-size:14px;white-space:nowrap}
+.cvprev{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--mute);font-size:15px;line-height:1.3;overflow-wrap:anywhere}
+.cvrow.un .cvprev,.cvrow.un time{color:var(--ink)}
+.cvrow.un time{font-weight:600}
+.sw .swmute{right:72px}
+.sw .swmute i{background:#8e8e93}
+.cvempty{display:flex;flex-direction:column;align-items:center;gap:6px;padding:64px 16px;text-align:center}
+.cvempty p{margin:0}
+.cvet{font:700 22px/1.2 var(--head);letter-spacing:-.01em}
+.cvempty .btn.main{margin-top:14px;min-width:190px;min-height:50px;border-radius:999px;font-size:17px}
+html.inchat{overflow:hidden}
+html.inchat .tabs{display:none}
+html.inchat .toast{z-index:60;bottom:calc(84px + env(safe-area-inset-bottom))!important}
+.chat{position:fixed;top:0;left:0;right:0;z-index:50;height:100dvh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);animation:chin .3s cubic-bezier(.2,.9,.3,1)}
+@keyframes chin{from{translate:24% 0;opacity:0}}
+.chhead{flex:none;display:grid;grid-template-columns:60px minmax(0,1fr) 60px;align-items:center;padding:calc(2px + env(safe-area-inset-top)) 4px 6px;border-bottom:.5px solid color-mix(in srgb,var(--ink) 14%,transparent);background:color-mix(in srgb,var(--bg) 88%,transparent);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%)}
+.chback{justify-self:start;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;background:none;color:var(--ink);cursor:pointer}
+.chwho{justify-self:center;display:flex;flex-direction:column;align-items:center;gap:3px;max-width:100%;min-width:0;padding:2px 6px;border:0;border-radius:12px;background:none;color:var(--ink);font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.chwho .av,.chwho .avstack{width:40px;height:40px;font-size:15px}
+.chwho .avstack .av{width:27px;height:27px;font-size:10px}
+.chwho .avstack .av:only-child{width:100%;height:100%}
+.chn{display:flex;align-items:center;gap:1px;max-width:100%;min-width:0;font-size:12px;line-height:1.2}
+.chn b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.chn .chev{width:12px;height:12px;margin:0}
+.chlist{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:6px 12px 10px;-webkit-overflow-scrolling:touch}
+.chtime{margin:16px 0 6px;text-align:center;color:var(--mute);font-size:12px;font-weight:500}
+.chmore .chtime{margin-top:6px}
+.chfrom{display:flex;align-items:center;gap:6px;margin:10px 0 3px 2px;color:var(--mute);font-size:12px}
+.av.xs{width:20px;height:20px;font-size:9px}
+.brow{display:flex;margin-top:2px}
+.brow.s{margin-top:8px}
+.brow.mine{justify-content:flex-end}
+.bub{max-width:min(78%,520px);padding:8px 13px;border-radius:19px;font-size:17px;line-height:1.3;white-space:pre-wrap;overflow-wrap:anywhere;cursor:default;-webkit-tap-highlight-color:transparent}
+.brow.mine .bub{background:var(--ink);color:var(--bg)}
+.brow.theirs .bub{background:light-dark(#e9e9eb,#2c2c2e);color:var(--ink)}
+.brow.mine:not(.e) .bub{border-bottom-right-radius:6px}
+.brow.mine:not(.s) .bub{border-top-right-radius:6px}
+.brow.theirs:not(.e) .bub{border-bottom-left-radius:6px}
+.brow.theirs:not(.s) .bub{border-top-left-radius:6px}
+.bub a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+.brow .bub.del{background:none;border:1px solid var(--line);color:var(--mute);font-style:italic}
+.brow.mine .bub.out{opacity:.6}
+.bub:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.chsub{margin:2px 4px 0;color:var(--mute);font-size:12px;line-height:1.3;text-align:right}
+.chsub.theirs{text-align:left}
+button.chsub{display:block;margin:3px 2px 0 auto;padding:2px 4px;border:0;background:none;color:#e5484d;font:500 12px var(--sys);cursor:pointer}
+.chempty{margin:30vh 0 0;text-align:center;color:var(--mute)}
+.chbar{flex:none;padding:6px 10px calc(8px + env(safe-area-inset-bottom));border-top:.5px solid color-mix(in srgb,var(--ink) 10%,transparent);background:var(--bg)}
+.chat.kb .chbar{padding-bottom:8px}
+.chrow{display:flex;align-items:flex-end;gap:8px}
+.chrow textarea,.chrow textarea:focus{flex:1;min-width:0;height:38px;min-height:38px;max-height:132px;padding:8px 14px;border:0;border-radius:19px;background:light-dark(rgba(118,118,128,.12),rgba(118,118,128,.24));color:var(--ink);font:17px/1.3 var(--sys);resize:none;overflow-y:auto}
+.chrow textarea:focus-visible{outline:none}
+.chsend{flex:none;display:grid;place-items:center;width:34px;height:34px;margin-bottom:2px;padding:0;border:0;border-radius:50%;background:var(--ink);color:var(--bg);cursor:pointer;transition:opacity .15s,transform .15s;-webkit-tap-highlight-color:transparent}
+.chsend:disabled{opacity:.25;cursor:default}
+.chsend:not(:disabled):active{transform:scale(.86)}
+.chedit{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 4px 4px 6px;color:var(--mute);font-size:13px}
+.chedit[hidden]{display:none}
+.chedit .linkbtn{min-height:30px}
+.chnote{display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px 16px;color:var(--mute);font-size:14px;line-height:1.35;text-align:center}
+.chnote[hidden]{display:none}
+.chnote .btn{min-height:36px;padding:6px 14px}
+.ncrow .nck{flex:none;display:grid;place-items:center;width:24px;height:24px;border:1.5px solid color-mix(in srgb,var(--ink) 35%,transparent);border-radius:50%;color:transparent}
+.ncrow .nck svg{width:14px;height:14px}
+.ncrow[aria-pressed=true] .nck{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.ncfoot{flex:none;display:flex;gap:8px;padding:10px 16px calc(12px + env(safe-area-inset-bottom));border-top:.5px solid color-mix(in srgb,var(--ink) 14%,transparent);background:light-dark(#fff,#1c1d20)}
+.ncfoot[hidden]{display:none}
+.ncfoot input{flex:1;min-width:0;background:light-dark(rgba(118,118,128,.12),rgba(118,118,128,.24))}
+.ncfoot input:focus{background:light-dark(#fff,#1c1d20)}
+.ncfoot .btn.main{flex:1 1 auto;white-space:nowrap}
+.ncfoot input+.btn.main{flex:none}
+.ncfoot .btn[aria-busy=true]{opacity:.55;pointer-events:none}
+.ciname{display:flex;gap:8px;width:100%;max-width:340px;margin-top:12px}
+.ciname input{flex:1;min-width:0;background:light-dark(rgba(118,118,128,.12),rgba(118,118,128,.24))}
+.ciname input:focus{background:light-dark(#fff,#1c1d20)}
+.prtop .avstack,.prtop .av.big{width:72px;height:72px}
+.prtop .avstack .av{width:48px;height:48px;font-size:18px}
+.prtop .avstack .av:only-child{width:100%;height:100%}
+.cirows{padding:0 16px}
+.cirows .swrow{margin-top:0}
+.cirows .settings .btn{padding-left:0}
+.citag{flex:none;color:var(--mute);font-size:14px}
+.cimore{flex:none;display:grid;place-items:center;width:36px;height:36px;margin-right:-6px;color:var(--mute)}
+</style>
 <header class="top">
-  <div class="wrap tophead"><h1 id="pageTitle">Workout</h1><button class="me" id="meBtn" type="button" data-act="me" aria-haspopup="dialog" aria-expanded="false" aria-label="Profile" hidden><span class="av"></span><i class="badge" hidden></i></button></div>
+  <div class="wrap tophead"><h1 id="pageTitle">Workout</h1><div class="topbtns"><button class="cbtn" id="composeBtn" type="button" data-act="cNew" aria-label="New message" aria-haspopup="dialog" hidden><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.5 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5.5"/><path d="M18.3 2.7a2.1 2.1 0 0 1 3 3L12.6 14.4l-3.9 1 1-3.9z"/></svg></button><button class="me" id="meBtn" type="button" data-act="me" aria-haspopup="dialog" aria-expanded="false" aria-label="Profile" hidden><span class="av"></span><i class="badge" hidden></i></button></div></div>
 </header>
 <div class="mini" id="mini"><span id="miniT" aria-hidden="true">Workout</span><button class="me sm" id="meMini" type="button" data-act="me" tabindex="-1" aria-hidden="true" hidden><span class="av"></span><i class="badge" hidden></i></button></div>
 
@@ -487,6 +598,10 @@ h2{margin-top:44px;font:700 20px/1.15 var(--head);letter-spacing:-.02em;color:va
     </div>
     <p class="footwm" aria-hidden="true">FORMA</p>
   </section>
+  <section id="v-messages" hidden>
+    <label class="shsearch msearch" id="cvSearch" hidden><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input type="search" id="cvQ" placeholder="Search" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Search messages"></label>
+    <div id="cvList"></div>
+  </section>
   <section id="v-history" hidden>
     <div id="hist"></div>
   </section>
@@ -497,6 +612,7 @@ h2{margin-top:44px;font:700 20px/1.15 var(--head);letter-spacing:-.02em;color:va
   <a href="#log" data-tab="log" draggable="false" aria-label="Workout"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg></a>
   <a href="#progress" data-tab="progress" draggable="false" aria-label="Progress"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg></a>
   <a href="#history" data-tab="history" draggable="false" aria-label="History"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></a>
+  <a href="#messages" data-tab="messages" draggable="false" aria-label="Messages"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.6c0 4.3-3.8 7.7-8.5 7.7-1.2 0-2.4-.2-3.4-.6L4 20.3l1.3-3.8c-1.1-1.4-1.8-3-1.8-4.9 0-4.3 3.8-7.7 8.5-7.7s8.5 3.4 8.5 7.7z"/></svg><i class="tbadge" id="msgBadge" hidden></i></a>
   <a href="#settings" data-tab="settings" draggable="false" aria-label="Settings"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a>
 </nav>
 <input type="checkbox" switch id="hapt" class="hapt" tabindex="-1" aria-hidden="true"><label for="hapt" class="hapt" id="haptL" aria-hidden="true"></label>
@@ -815,8 +931,9 @@ document.addEventListener('focusout',e=>{const t=e.target;
 /* ---------- swipe to delete ---------- */
 let sw=null,swJust=0;
 const SWW=72; // width of the delete area
+const swW=f=>+(f.parentElement&&f.parentElement.dataset.w)||SWW; // rows with two buttons are wider
 function setOpen(f,o){
-  const was=!!f._open;f._open=o;f.classList.toggle('open',o);f.style.transform=o?`translateX(-${SWW}px)`:'';
+  const was=!!f._open;f._open=o;f.classList.toggle('open',o);f.style.transform=o?`translateX(-${swW(f)}px)`:'';
   const p=f.parentElement;clearTimeout(p._t);p.classList.toggle('pop',o);
   if(o){p.classList.add('act');if(!was)haptic()}else p._t=setTimeout(()=>{if(!f._open)p.classList.remove('act')},260);
 }
@@ -824,16 +941,16 @@ document.addEventListener('pointerdown',e=>{
   if(e.target.closest('.swdel'))return;
   const f=e.target.closest('.swf');
   document.querySelectorAll('.swf.open').forEach(x=>{if(x!==f)setOpen(x,false)});
-  if(!f||e.button>0)return;sw={f,x:e.clientX,y:e.clientY,base:f._open?-SWW:0,cur:f._open?-SWW:0,drag:false,id:e.pointerId};
+  if(!f||e.button>0)return;sw={f,x:e.clientX,y:e.clientY,base:f._open?-swW(f):0,cur:f._open?-swW(f):0,drag:false,id:e.pointerId};
 });
 document.addEventListener('pointermove',e=>{
   if(!sw||e.pointerId!==sw.id)return;const dx=e.clientX-sw.x,dy=e.clientY-sw.y;
   if(!sw.drag){if(Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)*1.3){sw.drag=true;sw.f.style.transition='none';clearTimeout(sw.f.parentElement._t);sw.f.parentElement.classList.add('act');try{sw.f.setPointerCapture(sw.id)}catch(err){}}else{if(Math.abs(dy)>10)sw=null;return}}
-  let x=Math.min(0,sw.base+dx);if(x<-SWW)x=Math.max(-SWW-40,-SWW+(x+SWW)*.35); // a little give past the open point
+  const W=swW(sw.f);let x=Math.min(0,sw.base+dx);if(x<-W)x=Math.max(-W-40,-W+(x+W)*.35); // a little give past the open point
   sw.cur=x;sw.f.style.transform=`translateX(${x}px)`;sw.f.parentElement.classList.toggle('pop',x<-30);
 });
 function swEnd(){
-  if(sw&&sw.drag){sw.f.style.transition='';setOpen(sw.f,sw.cur<-SWW/2);swJust=Date.now()}
+  if(sw&&sw.drag){sw.f.style.transition='';setOpen(sw.f,sw.cur<-swW(sw.f)/2);swJust=Date.now()}
   else if(sw&&sw.f._open){setOpen(sw.f,false);swJust=Date.now()} // tapping an open row closes it
   sw=null;
 }
@@ -976,7 +1093,7 @@ document.addEventListener('pointerdown',e=>{const h=e.target.closest('.sheetwrap
   const sh=h.closest('.sheet');shd={sh,id:e.pointerId,y:e.clientY,dy:0};sh.classList.add('drag');try{h.setPointerCapture(e.pointerId)}catch(err){}});
 document.addEventListener('pointermove',e=>{if(!shd||e.pointerId!==shd.id)return;shd.dy=Math.max(0,e.clientY-shd.y);shd.sh.style.transform=`translateY(${shd.dy}px)`});
 function shEnd(e){if(!shd||e.pointerId!==shd.id)return;const d=shd;shd=null;d.sh.classList.remove('drag');
-  if(d.dy>90&&e.type==='pointerup'){if(d.sh.closest('#prsheet'))closeMe();else closeSheet()}else d.sh.style.transform=''}
+  if(d.dy>90&&e.type==='pointerup'){if(d.sh.closest('#prsheet'))closeMe();else if(d.sh.closest('#ncsheet'))closeNc();else if(d.sh.closest('#cisheet'))closeCi();else closeSheet()}else d.sh.style.transform=''}
 document.addEventListener('pointerup',shEnd);document.addEventListener('pointercancel',shEnd);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#psheet')){e.preventDefault();closeSheet()}});
 
@@ -1130,12 +1247,13 @@ function openLp(kind,el){
   else if(kind==='ex'){const i=+el.dataset.i,e=draft.ex[i];if(!e)return;title=e.name;
     items=lpItem(e.note&&e.note.trim()?'Edit note':'Add note','note',`data-act="lpNote" data-i="${i}"`)+lpItem('Add set','plus',`data-act="addSet" data-i="${i}"`)
       +lpItem('Replace exercise','swap',`data-act="lpReplace" data-i="${i}"`)+lpItem('Remove exercise','trash',`data-act="rmEx" data-i="${i}"`,1)}
+  else if(['cv','cvdel','msg','mem','rep'].includes(kind)){const r=kind==='rep'?['',lpCancelBtn]:msgLp(kind,el);if(!r)return;title=r[0];items=r[1]}
   else{const w=workouts.find(x=>x.id===el.dataset.id);if(!w)return;title=fmtShort(w.date)+(w.split?' · '+w.split.day:'');
     items=lpItem('Edit workout','note',`data-act="edit" data-id="${esc(w.id)}"`)+lpItem('Delete workout','trash',`data-act="delNow" data-id="${esc(w.id)}"`,1)}
   const m=document.createElement('div');m.id='lpMenu';m.className='lpmenu';
   m.innerHTML=`<div class="lpcard" role="menu" aria-label="${esc(title)}"><div class="lpt">${esc(title)}</div><div id="lpItems">${items}</div></div>`;
   document.body.appendChild(m);
-  lpState={el,sel:kind==='photo'?'[data-act="mePhotoRm"]':kind==='fr'?`.frrow[data-fid="${el.dataset.fid}"]`:kind==='ex'?`[data-lp="ex"][data-i="${el.dataset.i}"]`:`.hrow[data-id="${CSS.escape(el.dataset.id)}"]`};
+  lpState={el,sel:kind==='cv'||kind==='cvdel'?`.cvrow[data-id="${CSS.escape(el.dataset.id||'')}"]`:kind==='msg'?`.bub[data-id="${CSS.escape(el.dataset.id||'')}"]`:kind==='mem'?`[data-act=cMem][data-uid="${CSS.escape(el.dataset.uid||'')}"]`:kind==='rep'?null:kind==='photo'?'[data-act="mePhotoRm"]':kind==='fr'?`.frrow[data-fid="${el.dataset.fid}"]`:kind==='ex'?`[data-lp="ex"][data-i="${el.dataset.i}"]`:`.hrow[data-id="${CSS.escape(el.dataset.id)}"]`};
   placeLp();m.querySelector('.lpi').focus({preventScroll:true});
 }
 // Just below the pressed item, or above it when there's no room above the tab bar.
@@ -1146,7 +1264,7 @@ function placeLp(){
   c.style.top=top+'px';c.style.left=left+'px';c.style.transformOrigin=`${Math.max(0,Math.min(w,r.left+30-left))}px ${below?'0':'100%'}`;
 }
 function closeLp(restore=true){
-  const m=$('#lpMenu');if(!m)return;m.remove();const st=lpState;lpState=null;
+  const m=$('#lpMenu');if(!m)return;m.remove();lpJust=0;const st=lpState;lpState=null;
   if(restore&&st){const t=document.querySelector(st.sel);if(t)t.focus({preventScroll:true})}
 }
 function lpCancel(){if(!lp)return;clearTimeout(lp.t1);clearTimeout(lp.t2);lp.el.classList.remove('lp-press');lp=null}
@@ -1199,10 +1317,11 @@ document.addEventListener('click',e=>{
 function syncSeg(){const th=LS.get('lt-theme','auto');document.querySelectorAll('.seg button[data-u],.seg button[data-t]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.u?x.dataset.u===units:x.dataset.t===th)))}
 function render(){
   if(typeof renderMe==='function')renderMe();
-  const T=['log','progress','history','settings'];
-  const tab=T.includes(location.hash.slice(1))?location.hash.slice(1):'log';
+  const T=['log','progress','history','messages','settings'];
+  const [h0,h1]=location.hash.slice(1).split('/');
+  const tab=T.includes(h0)?h0:'log';
   for(const t of T)$('#v-'+t).hidden=t!==tab;
-  const title={log:'Workout',progress:'Progress',history:'History',settings:'Settings'}[tab];
+  const title={log:'Workout',progress:'Progress',history:'History',messages:'Messages',settings:'Settings'}[tab];
   if($('#pageTitle').textContent!==title){$('#pageTitle').textContent=title;$('#miniT').textContent=title;document.title=title+' · FORMA'}
   $('#exOpts').innerHTML=[...new Set([...names(),...PRESETS])].map(n=>`<option value="${esc(n)}">`).join('');
   if(tab==='log'&&editing&&document.activeElement&&document.activeElement.dataset.rf)return;
@@ -1210,7 +1329,8 @@ function render(){
   if(!tabDrag)placePill(T.indexOf(tab),1);
   if(tab==='settings'&&lastTab!=='settings')remOpen=false;
   if(lastTab&&lastTab!==tab)haptic();lastTab=tab;
-  if(tab==='log')renderLog();else if(tab==='progress')renderProgress();else if(tab==='history')renderHistory();else{syncSeg();renderSettings()}
+  $('#composeBtn').hidden=!(tab==='messages'&&auth&&ACCOUNTS);if(tab!=='messages'&&cv)closeChat();
+  if(tab==='log')renderLog();else if(tab==='progress')renderProgress();else if(tab==='history')renderHistory();else if(tab==='messages')renderMsgs(h1?decodeURIComponent(h1):null);else{syncSeg();renderSettings()}
   pushSync();
 }
 function exportData(){
@@ -1562,6 +1682,7 @@ function clearLocalData(){
   ['lt-workouts','lt-routines','lt-draft','lt-edit'].forEach(k=>localStorage.removeItem(k));
   workouts=[];routines=[];draft={date:today(),ex:[]};editing=null;histOpen=new Set();
   ['lt-profile','lt-avatar','lt-friends'].forEach(k=>localStorage.removeItem(k));prof=null;myPhoto=null;fr={list:[],at:0};
+  chatsClear();
 }
 async function loggedIn(d){
   if(!d.user)d.user=await api('/auth/v1/user',{token:d.access_token});
@@ -1569,7 +1690,7 @@ async function loggedIn(d){
   if(sync&&sync.uid&&sync.uid!==d.user.id){clearLocalData();sync=null}
   setSession(d);
   if(!sync){sync={uid:auth.user.id,last:'',first:true,hello:true,dirty:{},mod:{}};saveSync()}
-  hideAuth();render();runSync();loadProfile();loadFriends(true).catch(()=>{});
+  hideAuth();render();runSync();loadProfile();loadFriends(true).catch(()=>{});chatsStart();
 }
 async function logout(force){
   if(Object.keys(sync&&sync.dirty||{}).length&&!force){await runSync();if(Object.keys(sync&&sync.dirty||{}).length)return false}
@@ -1809,7 +1930,8 @@ function friendPage(){
     :fv.splits.length?fv.splits.map(r=>`<button class="frrow" data-act="fsOpen" data-s="${esc(r.id)}"><span class="frwho"><b>${esc(r.name)}</b><small>${dayCount(r)}</small></span>${CHEV}</button>`).join('')
     :'<p class="frempty">No shared splits yet.</p>';
   return `<div class="prtop"><span class="av big"${p.avatar_url?` data-avu="${esc(p.avatar_url)}"`:''} aria-hidden="true">${esc(initialsOf(nm))}</span>
-    <p class="prname">${esc(nm)}</p><p class="pruser">@${esc(p.username)}</p></div><p class="pssec">Splits</p>${list}`;
+    <p class="prname">${esc(nm)}</p><p class="pruser">@${esc(p.username)}</p>
+    <div class="practs">${blocked.has(p.id)?`<button class="btn" data-act="cUnblock" data-uid="${esc(p.id)}">Unblock</button>`:`<button class="btn" data-act="cMsgFriend" data-uid="${esc(p.id)}">Message</button><button class="btn danger" data-act="cBlockAsk" data-uid="${esc(p.id)}">Block</button>`}<button class="btn danger" data-act="cRepAsk" data-uid="${esc(p.id)}">Report</button></div></div><p class="pssec">Splits</p>${list}`;
 }
 function fsplitPage(){
   const r=fv.splits&&fv.splits.find(x=>x.id===fv.sid);if(!r)return '<p class="frempty">This split isn’t shared any more.</p>';
@@ -1906,6 +2028,576 @@ document.addEventListener('submit',e=>{
   else if(e.target.id==='nameForm'){e.preventDefault();saveName()}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#prsheet')&&!$('#lpMenu')){e.preventDefault();if(nameEdit){nameEdit=false;renderPr()}else closeMe()}});
+/* ---------- messages: chats with friends and group chats ----------
+   Works like the rest of FORMA: the chat list and recent messages are kept on
+   the phone so they show offline. A message written offline waits in an outbox
+   ("Sending…") and goes out when the connection is back. Live updates come from
+   Supabase Realtime; if that's unavailable the app quietly checks every few
+   seconds instead. Messages are only ever shown as plain text. */
+const MAXMSG=2000,EDIT_MS=15*60000;
+let chats=LS.get('lt-chats',null);if(!isObj(chats)||!Array.isArray(chats.list))chats={list:[],at:0};
+let outbox=LS.get('lt-outbox',null);if(!Array.isArray(outbox))outbox=[];outbox=outbox.filter(o=>isObj(o)&&typeof o.id==='string'&&typeof o.c==='string'&&typeof o.b==='string');
+let mcache=LS.get('lt-mcache',null);if(!isObj(mcache))mcache={};
+let blocked=new Set((LS.get('lt-blocks',null)||[]).filter(x=>typeof x==='string'));
+let cv=null,cvQ='',ncSel=new Set(),ncQ='',ncName='',ciPage='info',ciSel=new Set(),ciRename=false,chatsBusy=null,chatsAgain=false,chatsT=null,flushing=false,readT=0;
+const saveOutbox=()=>LS.set('lt-outbox',outbox);
+const tParse=s=>{if(!s)return 0;s=String(s).replace(' ','T').replace(/([+-]\d\d)$/,'$1:00');if(!/(Z|[+-]\d\d:?\d\d)$/i.test(s))s+='Z';return tsMs(s)||0};
+const newUuid=()=>crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));
+Object.assign(LPI,{copy:'<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+  bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>',
+  bellOff:'<path d="M8.7 3.4A6 6 0 0 1 18 8c0 3 .6 5 1.3 6.4M6.3 6.3A6 6 0 0 0 6 8c0 7-3 9-3 9h14"/><path d="M13.7 21a2 2 0 0 1-3.4 0M3 3l18 18"/>',
+  flag:'<path d="M5 21V4M5 4h12l-2.5 4.5L17 13H5"/>',block:'<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',
+  leave:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',more:'<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>',
+  up:'<path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/>'});
+const ico=(k,s=20,w=1.9)=>`<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${LPI[k]}</svg>`;
+
+/* ---- data ---- */
+function normChat(c){
+  if(!isObj(c)||!c.id)return null;
+  const people=(Array.isArray(c.people)?c.people:[]).filter(isObj).map(p=>({id:String(p.id),username:String(p.username||'?'),display_name:p.display_name||null,avatar_url:p.avatar_url||null,read:tParse(p.read),role:p.role==='admin'?'admin':'member'}));
+  const l=isObj(c.last)?{id:c.last.id,s:c.last.sender,b:String(c.last.body||''),d:!!c.last.deleted,t:tParse(c.last.at)}:null;
+  return {id:String(c.id),g:!!c.group,name:c.name?String(c.name):'',t:tParse(c.at),muted:!!c.muted,admin:c.role==='admin',read:tParse(c.read),cleared:c.cleared||null,people,last:l,unread:!!c.unread};
+}
+const normMsg=r=>({id:String(r.id),s:r.sender_id,b:String(r.body||''),t:tParse(r.created_at),raw:r.created_at,e:!!r.edited_at,d:!!r.deleted});
+function mergeMsgs(a,b){const m=new Map();for(const x of a)m.set(x.id,x);for(const x of b)m.set(x.id,x);return [...m.values()].sort((x,y)=>x.t-y.t||(x.id<y.id?-1:1))}
+const meId=()=>auth&&auth.user.id;
+const others=c=>c.people.filter(p=>p.id!==meId());
+const chatName=c=>c.g?c.name:(others(c)[0]?showName(others(c)[0]):'Chat');
+const chatById=id=>chats.list.find(c=>c.id===id);
+const visibleChats=()=>chats.list.filter(c=>c.g||c.last||outbox.some(o=>o.c===c.id));  // empty one-on-one chats stay out of the list
+const unreadCount=()=>visibleChats().filter(c=>c.unread&&!c.muted).length;
+const isFriend=id=>fr.list.some(f=>f.status==='accepted'&&f.p.id===id);
+function saveCache(){if(!cv)return;mcache[cv.id]={at:Date.now(),msgs:cv.msgs.slice(-50).map(({id,s,b,t,raw,e,d})=>({id,s,b,t,raw,e,d}))};
+  Object.keys(mcache).sort((a,b)=>mcache[b].at-mcache[a].at).slice(12).forEach(k=>delete mcache[k]);LS.set('lt-mcache',mcache)}
+function schedChats(ms=250){clearTimeout(chatsT);chatsT=setTimeout(()=>loadChats().catch(()=>{}),ms)}
+async function loadChats(){
+  if(!auth||!ACCOUNTS)return;
+  if(chatsBusy){chatsAgain=true;return chatsBusy}
+  chatsBusy=(async()=>{
+    const [r,bl]=await Promise.all([rest('/rest/v1/rpc/my_chats',{method:'POST',body:{}}),rest('/rest/v1/blocks?select=blocked')]);
+    chats={at:Date.now(),list:(Array.isArray(r)?r:[]).map(normChat).filter(Boolean)};LS.set('lt-chats',chats);
+    blocked=new Set((bl||[]).map(x=>String(x.blocked)));LS.set('lt-blocks',[...blocked]);
+    let gone=0;for(const k in mcache)if(!chats.list.some(c=>c.id===k)){delete mcache[k];gone++}if(gone)LS.set('lt-mcache',mcache); // chats I've left or been removed from
+  })();
+  try{await chatsBusy}finally{chatsBusy=null}
+  afterChats();
+  if(chatsAgain){chatsAgain=false;return loadChats()}
+}
+function afterChats(){
+  renderChatBadge();
+  if(cv&&!chatById(cv.id)){const wasGroup=cv.g;closeChat();if(location.hash.startsWith('#messages/'))history.replaceState(null,'','#messages');toast(wasGroup?'You’re no longer in that group.':'That chat isn’t available any more.')}
+  if(location.hash.slice(1).split('/')[0]==='messages')renderMsgList();
+  if(cv){renderChatHead();renderChatFoot();renderChatMsgs()}
+  if($('#cisheet'))renderCi();
+  if($('#ncsheet'))renderNc();
+}
+function renderChatBadge(){
+  const n=auth?unreadCount():0,b=$('#msgBadge');if(!b)return;b.hidden=!n;b.textContent=n>9?'9+':String(n);
+  const a=document.querySelector('.tabs a[data-tab=messages]');if(a)a.setAttribute('aria-label',n?`Messages, ${n} unread`:'Messages');
+}
+
+/* ---- pictures and times ---- */
+const personAv=(p,cls='sm')=>`<span class="av ${cls}"${p&&p.avatar_url?` data-avu="${esc(p.avatar_url)}"`:''} aria-hidden="true">${esc(initialsOf(p?showName(p):''))}</span>`;
+function chatAv(c,cls='md'){
+  const o=others(c);if(!c.g)return personAv(o[0],cls);
+  return `<span class="avstack ${cls}" aria-hidden="true">${o.slice(0,2).map(p=>personAv(p,'')).join('')||personAv(null,'')}</span>`;
+}
+const dayStart=t=>{const d=new Date(t);d.setHours(0,0,0,0);return +d};
+const daysAgo=t=>Math.round((dayStart(Date.now())-dayStart(t))/864e5);
+const clock=t=>new Date(t).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
+function listTime(t){if(!t)return '';const n=daysAgo(t),d=new Date(t);
+  return n<1?clock(t):n<2?'Yesterday':n<7?d.toLocaleDateString(undefined,{weekday:'long'}):d.toLocaleDateString(undefined,{day:'numeric',month:'numeric',year:'2-digit'})}
+function sepTime(t){const n=daysAgo(t),d=new Date(t);
+  return (n<1?'Today':n<2?'Yesterday':n<7?d.toLocaleDateString(undefined,{weekday:'long'}):d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}))+' '+clock(t)}
+// Plain text only. Web links become tappable only when they start with https://
+function linkify(t){
+  return String(t).split(/(https:\/\/[^\s<>"'`]+)/g).map((x,i)=>{
+    if(!(i%2))return esc(x);const m=x.match(/^(.*?)([.,!?;:)\]]*)$/);
+    try{const u=new URL(m[1]);if(u.protocol!=='https:')return esc(x);return `<a href="${esc(u.href)}" target="_blank" rel="noopener noreferrer nofollow">${esc(m[1])}</a>${esc(m[2])}`}catch(e){return esc(x)}
+  }).join('');
+}
+
+/* ---- the Messages list ---- */
+function preview(c){
+  const o=outbox.filter(x=>x.c===c.id).at(-1);if(o)return o.b.replace(/\s+/g,' ');
+  const l=c.last;if(!l)return c.g?'No messages yet':'';
+  const mine=l.s===meId(),who=c.g?(mine?'You: ':(()=>{const p=c.people.find(x=>x.id===l.s);return p?showName(p).split(' ')[0]+': ':''})()):'';
+  return who+(l.d?'Message deleted':l.b.replace(/\s+/g,' '));
+}
+function cvRow(c){
+  const n=chatName(c),un=c.unread,o=outbox.filter(x=>x.c===c.id).at(-1),t=o?o.t:c.last?c.last.t:c.t;
+  return `<div class="sw cvsw" data-w="144"><button class="swdel swmute" data-act="cMute" data-id="${esc(c.id)}" aria-label="${c.muted?'Unmute':'Mute'} ${esc(n)}"><i>${ico(c.muted?'bell':'bellOff',22)}</i></button><button class="swdel" data-act="cDelAsk" data-id="${esc(c.id)}" aria-label="${c.g?'Leave':'Delete'} ${esc(n)}"><i>${ico(c.g?'leave':'trash',22)}</i></button>`+
+    `<button class="cvrow swf${un?' un':''}" data-act="cOpen" data-id="${esc(c.id)}" data-lp="cv" aria-label="${esc(n)}${un?', unread':''}${c.muted?', muted':''}. ${esc(preview(c))}"><span class="cvdot" aria-hidden="true"></span>${chatAv(c,'md')}`+
+    `<span class="cvmid"><span class="cvtop"><b>${esc(n)}</b>${c.muted?`<span class="cvmuted">${ico('bellOff',14,2)}</span>`:''}<time>${esc(listTime(t))}</time></span><span class="cvprev">${esc(preview(c))}</span></span></button></div>`;
+}
+function renderMsgList(){
+  const el=$('#cvList');if(!el)return;$('#cvSearch').hidden=!auth||!visibleChats().length;
+  if(!ACCOUNTS||!auth){el.innerHTML=`<div class="cvempty"><p class="cvet">Messages</p><p class="mute">Log in to message your friends.</p><button class="btn main" data-act="cLogin">Log in</button></div>`;return}
+  const all=visibleChats();
+  if(!all.length){el.innerHTML=`<div class="cvempty"><p class="cvet">No messages yet</p><p class="mute">Chat with a friend or start a group.</p><button class="btn main" data-act="cNew">New message</button></div>`;return}
+  const q=cvQ.trim().toLowerCase(),list=q?all.filter(c=>chatName(c).toLowerCase().includes(q)||c.people.some(p=>p.id!==meId()&&p.username.includes(q))||preview(c).toLowerCase().includes(q)):all;
+  el.innerHTML=list.length?list.map(cvRow).join(''):`<p class="psnone">No results for “${esc(cvQ.trim())}”</p>`;hydrateAvatars(el);
+}
+function renderMsgs(id){
+  renderMsgList();
+  if(id&&auth&&ACCOUNTS)openChat(id);else if(cv)closeChat();
+}
+
+/* ---- the chat screen ---- */
+const chatShown=()=>!!$('#chat');
+function buildChat(){
+  const w=document.createElement('div');w.id='chat';w.className='chat';w.setAttribute('role','dialog');w.setAttribute('aria-modal','true');w.setAttribute('aria-labelledby','chName');
+  w.innerHTML=`<div class="chhead"><button class="chback" data-act="cBack" aria-label="Back to Messages">${BACK}</button><button class="chwho" id="chWho" data-act="cInfo"></button><span></span></div>
+    <div class="chlist" id="chList"><div class="chmore" id="chMore"></div><div id="chMsgs" role="log" aria-live="polite"></div></div>
+    <div class="chnote" id="chNote" hidden></div>
+    <form class="chbar" id="chBar" novalidate><div class="chedit" id="chEdit" hidden><span>Editing message</span><button type="button" class="linkbtn sm" data-act="cEditCancel">Cancel</button></div>
+      <div class="chrow"><textarea id="chIn" rows="1" maxlength="${MAXMSG}" placeholder="Message" aria-label="Message" enterkeyhint="send" autocomplete="off" data-cap="Messages can be up to 2,000 characters."></textarea><button class="chsend" id="chSend" type="submit" aria-label="Send" disabled>${ico('up',18,2.6)}</button></div></form>`;
+  document.body.appendChild(w);document.documentElement.classList.add('inchat');
+  document.querySelectorAll('body>header,body>main,body>nav,#mini').forEach(x=>x.inert=true);
+  const l=$('#chList'),i=$('#chIn');
+  l.addEventListener('scroll',()=>{if(l.scrollTop<120&&cv&&cv.more&&!cv.loading)loadOlder()},{passive:true});
+  i.addEventListener('input',()=>{growIn();$('#chSend').disabled=!i.value.trim()});
+  i.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();chatSubmit()}});
+  $('#chSend').addEventListener('pointerdown',e=>e.preventDefault()); // keep the keyboard up
+  $('#chBar').addEventListener('submit',e=>{e.preventDefault();chatSubmit()});
+  fitChat();
+}
+function growIn(){const i=$('#chIn');if(!i)return;i.style.height='38px';i.style.height=Math.min(132,i.scrollHeight)+'px'}
+// Keep the input bar just above the keyboard.
+function fitChat(){
+  const w=$('#chat'),v=window.visualViewport;if(!w)return;
+  if(!v){w.style.height='';w.style.transform='';return}
+  w.style.height=v.height+'px';w.style.transform=v.offsetTop?`translateY(${v.offsetTop}px)`:'';
+  w.classList.toggle('kb',v.height<innerHeight-120);
+}
+if(window.visualViewport){
+  const f=()=>{const l=$('#chList');if(!l)return;const stick=l.scrollHeight-l.scrollTop-l.clientHeight<60;fitChat();if(stick)l.scrollTop=l.scrollHeight};
+  visualViewport.addEventListener('resize',f);visualViewport.addEventListener('scroll',fitChat);
+}
+function openChat(id){
+  if(cv&&cv.id===id){if(!chatShown()){buildChat();renderChatHead();renderChatFoot();renderChatMsgs(true)}return}
+  const c=chatById(id);if(!c&&chats.at){location.hash='messages';toast('That chat isn’t available.');return}
+  const ca=mcache[id];cv={id,g:!!(c&&c.g),msgs:ca&&Array.isArray(ca.msgs)?ca.msgs.filter(isObj):[],more:true,loading:true,err:'',edit:null};
+  if(!chatShown())buildChat();
+  renderChatHead();renderChatFoot();renderChatMsgs(true);
+  const me=cv;
+  fetchMsgs('open').then(()=>{if(cv!==me)return;me.loading=false;me.err='';renderChatMsgs(true);markRead()})
+    .catch(e=>{if(cv!==me)return;me.loading=false;me.err=isNet(e)?(me.msgs.length?'You’re offline. Showing saved messages.':'You’re offline. Messages will load when you’re back online.'):'Couldn’t load messages. Pull back and try again.';renderChatMsgs(true)});
+  flushOutbox();
+}
+function closeChat(){
+  const w=$('#chat');const id=cv&&cv.id;cv=null;
+  if(w){w.remove();document.documentElement.classList.remove('inchat');document.querySelectorAll('body>header,body>main,body>nav,#mini').forEach(x=>x.inert=false);
+    // The tab bar was hidden, so put its capsule back in place without sliding.
+    const nav=$('.tabs'),i=[...nav.querySelectorAll('a')].findIndex(a=>a.hasAttribute('aria-current'));
+    if(i>=0){nav.classList.add('init');placePill(i,1);requestAnimationFrame(()=>requestAnimationFrame(()=>nav.classList.remove('init')))}}
+  closeCi(false);
+  if(id){const r=document.querySelector(`.cvrow[data-id="${CSS.escape(id)}"]`);if(r)r.focus({preventScroll:true})}
+}
+const MSG_SEL='/rest/v1/messages?select=id,sender_id,body,created_at,edited_at,deleted&conversation_id=eq.';
+async function fetchMsgs(mode){
+  const c=cv;if(!c||!auth)return;const ch=chatById(c.id);
+  let q=MSG_SEL+encodeURIComponent(c.id);
+  if(ch&&ch.cleared)q+='&created_at=gt.'+encodeURIComponent(ch.cleared);
+  if(mode==='older'&&c.msgs[0]&&c.msgs[0].raw)q+='&created_at=lt.'+encodeURIComponent(c.msgs[0].raw);
+  q+='&order=created_at.desc&limit=50';
+  const rows=(await rest(q))||[];if(cv!==c)return;
+  const got=rows.map(normMsg).reverse();
+  if(mode==='open'){c.msgs=got;c.more=rows.length===50}
+  else if(mode==='older'){c.msgs=mergeMsgs(got,c.msgs);c.more=rows.length===50}
+  else c.msgs=mergeMsgs(c.msgs,got);
+  saveCache();
+}
+async function loadOlder(){
+  const c=cv;if(!c||c.loading||!c.more)return;const l=$('#chList'),h0=l.scrollHeight,t0=l.scrollTop;
+  c.loading=true;renderChatMsgs();
+  try{await fetchMsgs('older')}catch(e){}
+  if(cv!==c)return;c.loading=false;renderChatMsgs();l.scrollTop=t0+(l.scrollHeight-h0);
+}
+function refreshOpen(){if(!cv||!chatShown())return;const c=cv;fetchMsgs('latest').then(()=>{if(cv===c){renderChatMsgs();markRead()}}).catch(()=>{})}
+function markRead(){
+  const c=cv&&chatById(cv.id);if(!c||!chatShown()||document.visibilityState!=='visible')return;
+  if(c.unread){c.unread=false;renderChatBadge()}
+  const wait=1500-(Date.now()-readT);if(wait>0){clearTimeout(markRead.t);markRead.t=setTimeout(markRead,wait+50);return}
+  readT=Date.now();rest('/rest/v1/rpc/mark_read',{method:'POST',body:{c:c.id}}).catch(()=>{});
+}
+function renderChatHead(){
+  const w=$('#chWho');if(!w||!cv)return;const c=chatById(cv.id);
+  if(!c){w.innerHTML=`<span class="chn"><b id="chName">Chat</b></span>`;return}
+  const n=chatName(c);w.innerHTML=`${chatAv(c,'')}<span class="chn"><b id="chName">${esc(n)}</b>${CHEV}</span>`;
+  w.setAttribute('aria-label',n+(c.g?`, ${c.people.length} people. Group details`:'. Chat details'));hydrateAvatars(w);
+}
+// Below the messages: why you can't send here, when that's the case.
+function renderChatFoot(){
+  const c=cv&&chatById(cv.id),note=$('#chNote'),bar=$('#chBar');if(!note||!bar)return;
+  let msg='';const o=c&&!c.g?others(c)[0]:null;
+  if(o&&blocked.has(o.id))msg=`You blocked @${esc(o.username)}.<button class="btn" data-act="cUnblock" data-uid="${esc(o.id)}">Unblock</button>`;
+  else if(o&&fr.at&&!isFriend(o.id))msg='You can only message friends. Add @'+esc(o.username)+' as a friend to chat again.';
+  note.innerHTML=msg;note.hidden=!msg;bar.hidden=!!msg;
+}
+function renderChatMsgs(stick){
+  const l=$('#chList'),box=$('#chMsgs');if(!l||!box||!cv)return;
+  const c=chatById(cv.id),me=meId(),bottom=stick||l.scrollHeight-l.scrollTop-l.clientHeight<80;
+  const all=[...cv.msgs.filter(m=>!blocked.has(m.s)),...outbox.filter(o=>o.c===cv.id).map(o=>({id:o.id,s:me,b:o.b,t:o.t,ob:o}))];
+  $('#chMore').innerHTML=cv.loading&&all.length?'<p class="chtime">Loading…</p>':cv.err?`<p class="chtime">${esc(cv.err)}</p>`:'';
+  if(!all.length){box.innerHTML=cv.loading?'<p class="chempty">Loading…</p>':cv.err?'':`<p class="chempty">${c&&c.g?'Say hi to the group.':'Say hi.'}</p>`;return}
+  const other=c&&!c.g?others(c)[0]:null;let lastMine=-1;all.forEach((m,i)=>{if(m.s===me)lastMine=i});
+  let h='';
+  all.forEach((m,i)=>{
+    const p=all[i-1],n=all[i+1],mine=m.s===me,gap=!p||m.t-p.t>=15*60000;
+    if(gap)h+=`<p class="chtime">${esc(sepTime(m.t))}</p>`;
+    const start=gap||p.s!==m.s,end=!n||n.s!==m.s||n.t-m.t>=15*60000;
+    if(c&&c.g&&!mine&&start){const who=c.people.find(x=>x.id===m.s)||{username:'Former member'};h+=`<p class="chfrom">${personAv(who,'xs')}<span>${esc(showName(who))}</span></p>`}
+    const lbl=`${mine?'You':esc(c&&c.people.find(x=>x.id===m.s)?showName(c.people.find(x=>x.id===m.s)):'Them')}, ${esc(clock(m.t))}`;
+    h+=`<div class="brow ${mine?'mine':'theirs'}${start?' s':''}${end?' e':''}">`+(m.d?`<div class="bub del" data-lp="msg" data-id="${esc(m.id)}" tabindex="0" aria-label="${lbl}: message deleted">Message deleted</div>`
+      :`<div class="bub${m.ob?' out':''}" data-lp="msg" data-id="${esc(m.id)}" tabindex="0" aria-label="${lbl}">${linkify(m.b)}</div>`)+'</div>';
+    if(m.ob)h+=m.ob.fail?`<button class="chsub" data-act="cRetry" data-id="${esc(m.id)}">Not sent — tap to retry</button>`:'<p class="chsub">Sending…</p>';
+    else if(m.e&&!m.d)h+=`<p class="chsub ${mine?'mine':'theirs'}">Edited</p>`;
+    if(i===lastMine&&!m.ob&&other&&other.read>=m.t)h+='<p class="chsub">Read</p>';
+  });
+  box.innerHTML=h;hydrateAvatars(box);
+  if(bottom)l.scrollTop=l.scrollHeight;
+}
+
+/* ---- sending, editing, deleting ---- */
+function chatSubmit(){
+  const i=$('#chIn');if(!i||!cv)return;const v=i.value.replace(/^\s*\n+/,'').replace(/\s+$/,'');
+  if(!v.trim())return;
+  if(cv.edit){const id=cv.edit;cancelEdit();sendEdit(id,v);return}
+  outbox.push({id:newUuid(),c:cv.id,b:v,t:Date.now()});saveOutbox();
+  i.value='';growIn();$('#chSend').disabled=true;haptic();i.focus({preventScroll:true});
+  renderChatMsgs(true);flushOutbox();
+}
+async function flushOutbox(){
+  if(flushing||!auth||!outbox.some(o=>!o.fail))return;flushing=true;let sent=false;
+  try{
+    for(const o of [...outbox]){
+      if(o.fail||!outbox.includes(o))continue;
+      try{
+        const r=await rest('/rest/v1/messages',{method:'POST',headers:{Prefer:'return=representation,resolution=ignore-duplicates'},body:{id:o.id,conversation_id:o.c,body:o.b}});
+        outbox=outbox.filter(x=>x.id!==o.id);saveOutbox();sent=true;
+        if(cv&&cv.id===o.c&&r&&r[0]){cv.msgs=mergeMsgs(cv.msgs,[normMsg(r[0])]);saveCache()}
+        else if(cv&&cv.id===o.c)refreshOpen();
+      }catch(e){
+        if(isNet(e)||e.status===401||e.status>=500)break;   // offline or server trouble: try again later
+        o.fail=e.message==='rate_limit'?'rate':'1';saveOutbox();
+        toast(e.message==='rate_limit'?'You’re sending messages too fast. Wait a moment, then tap to retry.':'Your message couldn’t be sent.');
+      }
+    }
+  }finally{flushing=false;if(cv)renderChatMsgs();if(sent){schedChats(300);if(location.hash.slice(1).split('/')[0]==='messages')renderMsgList()}}
+}
+function startEdit(id){
+  const m=cv&&cv.msgs.find(x=>x.id===id);if(!m||m.d)return;
+  if(Date.now()-m.t>EDIT_MS){toast('Messages can only be edited for 15 minutes.');return}
+  cv.edit=id;$('#chEdit').hidden=false;const i=$('#chIn');i.value=m.b;growIn();$('#chSend').disabled=false;i.focus();i.setSelectionRange(i.value.length,i.value.length);
+}
+function cancelEdit(){if(!cv)return;cv.edit=null;const e=$('#chEdit');if(e)e.hidden=true;const i=$('#chIn');if(i){i.value='';growIn();$('#chSend').disabled=true}}
+async function sendEdit(id,v){
+  const m=cv&&cv.msgs.find(x=>x.id===id);if(!m||m.b===v)return;
+  if(!navigator.onLine){toast('You’re offline. Try again when connected.');return}
+  const old={b:m.b,e:m.e};m.b=v;m.e=true;renderChatMsgs();
+  try{await rest('/rest/v1/messages?id=eq.'+encodeURIComponent(id),{method:'PATCH',headers:{Prefer:'return=minimal'},body:{body:v}});haptic();saveCache();schedChats()}
+  catch(e){Object.assign(m,old);renderChatMsgs();toast(isNet(e)?'You’re offline. Try again when connected.':/edit_window/.test(e.message)?'Messages can only be edited for 15 minutes.':'Couldn’t edit that message. Try again.')}
+}
+async function delMsg(id){
+  if(outbox.some(o=>o.id===id)){outbox=outbox.filter(o=>o.id!==id);saveOutbox();renderChatMsgs();return}
+  const m=cv&&cv.msgs.find(x=>x.id===id);if(!m)return;
+  if(!navigator.onLine){toast('You’re offline. Try again when connected.');return}
+  try{await rest('/rest/v1/messages?id=eq.'+encodeURIComponent(id),{method:'PATCH',headers:{Prefer:'return=minimal'},body:{deleted:true}});m.d=true;m.b='';renderChatMsgs();saveCache();schedChats()}
+  catch(e){toast(isNet(e)?'You’re offline. Try again when connected.':'Couldn’t delete that message. Try again.')}
+}
+
+/* ---- list actions: mute, delete, leave ---- */
+const offlineToast=()=>toast('You’re offline. Try again when connected.');
+async function toggleMute(id){
+  const c=chatById(id);if(!c)return;if(!navigator.onLine){offlineToast();return}
+  c.muted=!c.muted;afterChats();haptic();
+  try{await rest(`/rest/v1/conversation_members?conversation_id=eq.${encodeURIComponent(id)}&user_id=eq.${meId()}`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:{muted:c.muted}});toast(c.muted?'Muted. This chat won’t add to your unread count.':'Unmuted.')}
+  catch(e){c.muted=!c.muted;afterChats();isNet(e)?offlineToast():toast('Couldn’t change that. Try again.')}
+}
+async function leaveOrDelete(id){
+  const c=chatById(id);if(!c)return;if(!navigator.onLine){offlineToast();return}
+  try{
+    if(c.g)await rest(`/rest/v1/conversation_members?conversation_id=eq.${encodeURIComponent(id)}&user_id=eq.${meId()}`,{method:'DELETE',headers:{Prefer:'return=minimal'}});
+    else await rest('/rest/v1/rpc/hide_chat',{method:'POST',body:{c:id}});
+    outbox=outbox.filter(o=>o.c!==id);saveOutbox();delete mcache[id];LS.set('lt-mcache',mcache);
+    if(c.g)chats.list=chats.list.filter(x=>x!==c);else{c.last=null;c.unread=false;c.cleared=new Date().toISOString()}
+    if(cv&&cv.id===id){closeChat();location.hash='messages'}
+    afterChats();schedChats();toast(c.g?'You left “'+esc(c.name)+'”.':'Chat deleted.');
+  }catch(e){isNet(e)?offlineToast():toast('Couldn’t do that. Try again.')}
+}
+
+/* ---- block and report ---- */
+async function setBlock(uid,on,name){
+  if(!navigator.onLine){offlineToast();return}
+  try{
+    if(on)await rest('/rest/v1/blocks',{method:'POST',headers:{Prefer:'return=minimal,resolution=ignore-duplicates'},body:{blocked:uid}});
+    else await rest('/rest/v1/blocks?blocked=eq.'+encodeURIComponent(uid),{method:'DELETE',headers:{Prefer:'return=minimal'}});
+    on?blocked.add(uid):blocked.delete(uid);LS.set('lt-blocks',[...blocked]);haptic();
+    toast(on?`Blocked${name?' @'+esc(name):''}. They can’t message you, and you won’t see their messages.`:`Unblocked${name?' @'+esc(name):''}.`);
+    if(on&&cv){const c=chatById(cv.id);if(c&&!c.g&&others(c)[0]&&others(c)[0].id===uid){closeChat();location.hash='messages'}}
+    afterChats();schedChats(0);renderPr();
+  }catch(e){isNet(e)?offlineToast():toast('Couldn’t do that. Try again.')}
+}
+async function sendReport(uid,reason,c,mid){
+  if(!navigator.onLine){offlineToast();return}
+  const body={reported:uid,reason};if(c)body.conversation_id=c;if(mid&&!outbox.some(o=>o.id===mid))body.message_id=mid;
+  try{await rest('/rest/v1/reports',{method:'POST',headers:{Prefer:'return=minimal'},body});toast('Thanks. Your report was sent. You can also block them.')}
+  catch(e){isNet(e)?offlineToast():toast('Couldn’t send the report. Try again.')}
+}
+const nameOf=uid=>{for(const c of chats.list){const p=c.people.find(x=>x.id===uid);if(p)return p}const f=fr.list.find(x=>x.p.id===uid);return f?f.p:{id:uid,username:'someone'}};
+
+/* ---- long-press menus (and confirmations shown in the same menu) ---- */
+const lpCancelBtn=`<button class="lpi" role="menuitem" data-act="lpClose"><span>Cancel</span></button>`;
+function msgLp(kind,el){
+  const me=meId();
+  if(kind==='msg'){
+    const id=el.dataset.id,o=outbox.find(x=>x.id===id),m=o?{id,s:me,b:o.b,t:o.t}:cv&&cv.msgs.find(x=>x.id===id);if(!m||m.d)return null;
+    const mine=m.s===me,a=`data-id="${esc(id)}"`;
+    let items=lpItem('Copy','copy',`data-act="cCopy" ${a}`);
+    if(mine&&!o&&Date.now()-m.t<EDIT_MS)items+=lpItem('Edit','note',`data-act="cEdit" ${a}`);
+    if(mine)items+=lpItem(o?'Don’t send':'Delete','trash',`data-act="${o?'cDelMsg':'cDelMsgAsk'}" ${a}`,1);
+    else items+=lpItem('Report','flag',`data-act="cRepAsk" data-uid="${esc(m.s)}" data-mid="${esc(id)}"`,1);
+    const t=Array.from(m.b);return [t.length>70?t.slice(0,70).join('')+'…':m.b,items];
+  }
+  if(kind==='cv'||kind==='cvdel'){
+    const c=chatById(el.dataset.id);if(!c)return null;const a=`data-id="${esc(c.id)}"`;
+    if(kind==='cvdel')return [c.g?`Leave “${c.name}”? You’ll stop getting its messages.`:`Delete this chat? It’s removed for you only; ${chatName(c)} keeps their copy.`,
+      lpItem(c.g?'Leave group':'Delete chat',c.g?'leave':'trash',`data-act="cDel" ${a}`,1)+lpCancelBtn];
+    return [chatName(c),lpItem(c.muted?'Unmute':'Mute',c.muted?'bell':'bellOff',`data-act="cMute" ${a}`)+lpItem(c.g?'Leave group':'Delete chat',c.g?'leave':'trash',`data-act="cDelAsk" ${a}`,1)];
+  }
+  if(kind==='mem'){
+    const c=cv&&chatById(cv.id),p=c&&c.people.find(x=>x.id===el.dataset.uid);if(!p)return null;const a=`data-uid="${esc(p.id)}"`;
+    let items='';
+    if(c.admin&&c.g)items+=lpItem('Remove from group','leave',`data-act="cRmAsk" ${a}`,1);
+    items+=blocked.has(p.id)?lpItem('Unblock','block',`data-act="cUnblock" ${a}`):lpItem('Block','block',`data-act="cBlockAsk" ${a}`,1);
+    items+=lpItem('Report','flag',`data-act="cRepAsk" ${a}`,1);
+    return [showName(p)+' · @'+p.username,items];
+  }
+}
+function lpSwap(title,items){const m=$('#lpMenu');if(!m)return;m.querySelector('.lpt').textContent=title;$('#lpItems').innerHTML=items;placeLp();const f=$('#lpItems .lpi');if(f)f.focus()}
+
+/* ---- new message sheet ---- */
+function sheetShell(id,title,body,foot){
+  const w=document.createElement('div');w.id=id;w.className='sheetwrap';
+  w.innerHTML=`<div class="sheetbg" data-act="${id==='ncsheet'?'cNcClose':'cCiClose'}"></div><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="${id}T" tabindex="-1">
+    <div class="grab" aria-hidden="true"><i></i></div>
+    <div class="shhead"><button class="shback" data-act="cCiBack" hidden>${BACK}<span>Back</span></button><h3 id="${id}T">${esc(title)}</h3><button class="shdone" data-act="${id==='ncsheet'?'cNcClose':'cCiClose'}">${id==='ncsheet'?'Cancel':'Done'}</button></div>
+    ${body}${foot||''}</div>`;
+  document.body.appendChild(w);document.documentElement.style.overflow='hidden';
+  void w.offsetWidth;w.classList.add('in');w.querySelector('.sheet').focus({preventScroll:true});return w;
+}
+function closeShell(id){const w=$('#'+id);if(!w||w.dataset.closing)return false;w.dataset.closing=1;closeLp(false);const sh=w.querySelector('.sheet');sh.classList.remove('drag');sh.style.transform='';w.classList.remove('in');
+  if(!$('#prsheet')&&!$('#psheet'))document.documentElement.style.overflow='';setTimeout(()=>w.remove(),340);return true}
+const SEARCH_SVG='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>';
+function openNc(){
+  if(!auth){showAuth('login');return}if($('#ncsheet'))return;haptic();
+  ncSel=new Set();ncQ='';ncName='';
+  sheetShell('ncsheet','New Message',`<label class="shsearch">${SEARCH_SVG}<input type="search" id="ncQ" placeholder="Search friends" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" aria-label="Search friends"></label><div class="shlist" id="ncList"></div>`,
+    `<form class="ncfoot" id="ncFoot" novalidate hidden></form>`);
+  $('#ncQ').addEventListener('input',e=>{ncQ=e.target.value;renderNc()});
+  renderNc();loadFriends(true).catch(()=>{});
+}
+const closeNc=()=>{if(closeShell('ncsheet')){const b=$('#composeBtn');if(b&&!b.hidden)b.focus({preventScroll:true})}};
+function pickRows(list,sel){
+  return list.map(f=>`<button class="frrow ncrow" type="button" data-act="cPick" data-uid="${esc(f.p.id)}" aria-pressed="${sel.has(f.p.id)}">${personAv(f.p)}<span class="frwho"><b>${esc(showName(f.p))}</b>${f.p.display_name?`<small>@${esc(f.p.username)}</small>`:''}</span><span class="nck" aria-hidden="true">${CHECK}</span></button>`).join('');
+}
+function friendsFor(q,skip){
+  q=q.trim().toLowerCase().replace(/^@/,'');
+  return fr.list.filter(f=>f.status==='accepted'&&!(skip&&skip.has(f.p.id))&&(!q||showName(f.p).toLowerCase().includes(q)||f.p.username.includes(q)))
+    .sort((a,b)=>showName(a.p).localeCompare(showName(b.p),undefined,{sensitivity:'base'}));
+}
+function renderNc(){
+  const box=$('#ncList');if(!box)return;const acc=fr.list.filter(f=>f.status==='accepted');
+  if(!acc.length){box.innerHTML=`<p class="psnone">Add friends first, then you can message them.<br><br><button class="btn main" type="button" data-act="cFindFriends">Find friends</button></p>`;$('#ncFoot').hidden=true;return}
+  const list=friendsFor(ncQ);
+  box.innerHTML=list.length?`<p class="pssec">Friends</p>`+pickRows(list,ncSel):`<p class="psnone">No friends match “${esc(ncQ.trim())}”</p>`;hydrateAvatars(box);
+  const f=$('#ncFoot'),n=ncSel.size,mode=n===0?'':n===1?'one':'group';
+  f.hidden=!n;if(f.dataset.mode===mode&&mode!=='one'){const b=$('#ncGo');if(b)b.textContent=`Create group (${n+1})`;return}
+  f.dataset.mode=mode;
+  if(mode==='one'){const p=nameOf([...ncSel][0]);f.innerHTML=`<button class="btn main big" id="ncGo" type="submit">Message ${esc(showName(p))}</button>`}
+  else if(mode==='group')f.innerHTML=`<input id="ncName" maxlength="60" placeholder="Group name" aria-label="Group name" autocomplete="off" enterkeyhint="go" data-cap="Group names can be up to 60 characters." value="${esc(ncName)}"><button class="btn main" id="ncGo" type="submit">Create group (${n+1})</button>`;
+}
+async function ncGo(){
+  const b=$('#ncGo');if(!b||b.getAttribute('aria-busy'))return;
+  if(!navigator.onLine){toast('You’re offline. Connect to start a chat.');return}
+  const ids=[...ncSel];if(!ids.length)return;
+  let name='';if(ids.length>1){name=($('#ncName').value||'').trim().replace(/\s+/g,' ');if(!name){toast('Give the group a name.');$('#ncName').focus();return}}
+  if(ids.length>19){toast('Groups can have up to 20 people.');return}
+  b.setAttribute('aria-busy','true');
+  try{
+    const id=ids.length===1?await rest('/rest/v1/rpc/start_chat',{method:'POST',body:{friend:ids[0]}}):await rest('/rest/v1/rpc/create_group',{method:'POST',body:{name,people:ids}});
+    await loadChats().catch(()=>{});closeNc();haptic();location.hash='messages/'+id;
+  }catch(e){toast(isNet(e)?'You’re offline. Connect to start a chat.':/blocked|not_friends|not_allowed/.test(e.message)?'You can’t message one of these people right now.':/group_full/.test(e.message)?'Groups can have up to 20 people.':'Couldn’t start the chat. Try again.')}
+  finally{b.removeAttribute('aria-busy')}
+}
+async function messageFriend(uid){
+  if(!navigator.onLine){toast('You’re offline. Connect to start a chat.');return}
+  try{const id=await rest('/rest/v1/rpc/start_chat',{method:'POST',body:{friend:uid}});await loadChats().catch(()=>{});closeMe(false);location.hash='messages/'+id}
+  catch(e){toast(isNet(e)?'You’re offline. Connect to start a chat.':'You can’t message them right now.')}
+}
+
+/* ---- chat details sheet (group members, rename, add, mute, leave; or block/report) ---- */
+function openCi(){
+  if(!cv||$('#cisheet'))return;const c=chatById(cv.id);if(!c)return;haptic();ciPage='info';ciSel=new Set();ciRename=false;
+  sheetShell('cisheet',c.g?'Group':'Details',`<div class="shlist" id="ciBody"></div>`,`<form class="ncfoot" id="ciFoot" novalidate hidden></form>`);
+  renderCi();
+}
+function closeCi(restore=true){if(closeShell('cisheet')&&restore){const w=$('#chWho');if(w)w.focus({preventScroll:true})}}
+function renderCi(){
+  const body=$('#ciBody');if(!body||!cv)return;const c=chatById(cv.id);if(!c){closeCi(false);return}
+  const bk=$('#cisheet .shback'),foot=$('#ciFoot');bk.hidden=ciPage==='info';$('#cisheetT').textContent=ciPage==='add'?'Add people':c.g?'Group':'Details';
+  if(ciPage==='add'){
+    const list=friendsFor('',new Set(c.people.map(p=>p.id))),room=20-c.people.length;
+    body.innerHTML=!fr.list.some(f=>f.status==='accepted')?'<p class="psnone">Add friends first.</p>':list.length?`<p class="pssec">Friends · room for ${room} more</p>`+pickRows(list,ciSel):'<p class="psnone">All your friends are already in this group.</p>';
+    hydrateAvatars(body);foot.hidden=!ciSel.size;foot.innerHTML=`<button class="btn main big" id="ciGo" type="submit">Add ${ciSel.size} ${ciSel.size===1?'person':'people'}</button>`;return;
+  }
+  foot.hidden=true;
+  const a=document.activeElement;if(ciRename&&a&&a.id==='ciNameIn'&&body.contains(a))return; // don't wipe typing
+  const o=others(c)[0],n=chatName(c);let h=`<div class="prtop">${chatAv(c,'big')}`;
+  if(c.g&&ciRename)h+=`<form class="ciname" id="ciName" novalidate><input id="ciNameIn" maxlength="60" value="${esc(c.name)}" aria-label="Group name" autocomplete="off" enterkeyhint="done" data-cap="Group names can be up to 60 characters."><button class="btn main" type="submit">Save</button></form>`;
+  else h+=`<p class="prname">${esc(n)}</p>`;
+  h+=c.g?`<p class="pruser">${c.people.length} ${c.people.length===1?'person':'people'}</p>`:o?`<p class="pruser">@${esc(o.username)}</p>`:'';
+  if(c.g&&c.admin&&!ciRename)h+=`<div class="practs"><button class="btn" data-act="cRename">Rename</button></div>`;
+  if(c.g&&ciRename)h+=`<div class="practs"><button class="btn ghost" data-act="cRenameCancel">Cancel</button></div>`;
+  h+=`</div><div class="cirows"><label class="swrow"><span>Mute<small>Muted chats don’t add to your unread count.</small></span><input type="checkbox" class="tgl" id="ciMute"${c.muted?' checked':''}></label></div>`;
+  if(c.g){
+    h+=`<p class="pssec">${c.people.length} people</p>`+c.people.map(p=>p.id===meId()
+      ?`<div class="frrow">${personAv(p)}<span class="frwho"><b>You</b><small>@${esc(p.username)}</small></span>${p.role==='admin'?'<span class="citag">Admin</span>':''}</div>`
+      :`<button class="frrow" type="button" data-act="cMem" data-uid="${esc(p.id)}" aria-haspopup="menu">${personAv(p)}<span class="frwho"><b>${esc(showName(p))}</b><small>@${esc(p.username)}${blocked.has(p.id)?' · Blocked':''}</small></span>${p.role==='admin'?'<span class="citag">Admin</span>':''}<span class="cimore">${ico('more',22,2.4)}</span></button>`).join('');
+    if(c.admin&&c.people.length<20)h+=`<button class="frrow" type="button" data-act="cAddPeople"><span class="av sm anon">${ico('plus',20,2)}</span><span class="frwho"><b>Add people</b></span>${CHEV}</button>`;
+    h+=`<div class="cirows"><div class="settings"><button class="btn danger" data-act="cLeaveAsk" data-id="${esc(c.id)}">Leave group</button></div></div>`;
+  }else if(o){
+    h+=`<div class="cirows"><div class="settings">${blocked.has(o.id)?`<button class="btn" data-act="cUnblock" data-uid="${esc(o.id)}">Unblock @${esc(o.username)}</button>`:`<button class="btn danger" data-act="cBlockAsk" data-uid="${esc(o.id)}">Block @${esc(o.username)}</button>`}</div>
+      <div class="settings"><button class="btn danger" data-act="cRepAsk" data-uid="${esc(o.id)}">Report @${esc(o.username)}</button></div>
+      <div class="settings"><button class="btn danger" data-act="cLeaveAsk" data-id="${esc(c.id)}">Delete chat</button></div></div>`;
+  }
+  body.innerHTML=h;hydrateAvatars(body);
+  if(ciRename){const i=$('#ciNameIn');i.focus();i.select()}
+}
+async function renameGroup(){
+  const c=cv&&chatById(cv.id),i=$('#ciNameIn');if(!c||!i)return;const v=i.value.trim().replace(/\s+/g,' ');
+  if(!v){toast('Give the group a name.');i.focus();return}if(v===c.name){ciRename=false;renderCi();return}
+  if(!navigator.onLine){offlineToast();return}
+  try{await rest('/rest/v1/conversations?id=eq.'+encodeURIComponent(c.id),{method:'PATCH',headers:{Prefer:'return=minimal'},body:{name:v}});c.name=v;ciRename=false;i.blur();afterChats();schedChats();haptic();toast('Group renamed.')}
+  catch(e){isNet(e)?offlineToast():toast('Couldn’t rename the group. Try again.')}
+}
+async function addPeople(){
+  const c=cv&&chatById(cv.id),b=$('#ciGo');if(!c||!ciSel.size||!b||b.getAttribute('aria-busy'))return;
+  if(!navigator.onLine){offlineToast();return}
+  if(c.people.length+ciSel.size>20){toast('Groups can have up to 20 people.');return}
+  b.setAttribute('aria-busy','true');
+  try{const n=await rest('/rest/v1/rpc/add_to_group',{method:'POST',body:{c:c.id,people:[...ciSel]}});ciSel=new Set();ciPage='info';await loadChats().catch(()=>{});haptic();toast(`Added ${n} ${n===1?'person':'people'}.`)}
+  catch(e){toast(isNet(e)?'You’re offline. Try again when connected.':/group_full/.test(e.message)?'Groups can have up to 20 people.':'Couldn’t add them. Try again.')}
+  finally{b.removeAttribute('aria-busy')}
+}
+async function removeMember(uid){
+  const c=cv&&chatById(cv.id);if(!c)return;if(!navigator.onLine){offlineToast();return}
+  try{await rest(`/rest/v1/conversation_members?conversation_id=eq.${encodeURIComponent(c.id)}&user_id=eq.${encodeURIComponent(uid)}`,{method:'DELETE',headers:{Prefer:'return=minimal'}});
+    c.people=c.people.filter(p=>p.id!==uid);afterChats();schedChats();toast('Removed @'+esc(nameOf(uid).username||'them')+'.')}
+  catch(e){isNet(e)?offlineToast():toast('Couldn’t remove them. Try again.')}
+}
+
+/* ---- taps ---- */
+document.addEventListener('click',e=>{
+  if(e.defaultPrevented)return;const b=e.target.closest('[data-act]');if(!b||!/^c[A-Z]/.test(b.dataset.act))return;
+  e.stopPropagation();const a=b.dataset.act,id=b.dataset.id,uid=b.dataset.uid,inLp=!!b.closest('#lpMenu');
+  if(inLp&&!/Ask$/.test(a)&&a!=='cRepAsk')closeLp(false);
+  if(a==='cOpen')location.hash='messages/'+id;
+  else if(a==='cBack'){closeChat();location.hash='messages'}
+  else if(a==='cNew')openNc();
+  else if(a==='cLogin')showAuth('login');
+  else if(a==='cNcClose')closeNc();
+  else if(a==='cPick'){const set=$('#cisheet')&&b.closest('#cisheet')?ciSel:ncSel;set.has(uid)?set.delete(uid):set.add(uid);haptic();
+    b.setAttribute('aria-pressed',String(set.has(uid)));if(set===ncSel)renderNc();else{const f=$('#ciFoot');f.hidden=!ciSel.size;f.innerHTML=`<button class="btn main big" id="ciGo" type="submit">Add ${ciSel.size} ${ciSel.size===1?'person':'people'}</button>`}}
+  else if(a==='cFindFriends'){closeNc();openMe();setTimeout(()=>{prPage='friends';renderPr();loadFriends(true).catch(()=>{})},50)}
+  else if(a==='cInfo')openCi();
+  else if(a==='cCiClose')closeCi();
+  else if(a==='cCiBack'){ciPage='info';ciSel=new Set();renderCi()}
+  else if(a==='cAddPeople'){ciPage='add';ciSel=new Set();renderCi();$('#ciBody').scrollTop=0;loadFriends(true).catch(()=>{})}
+  else if(a==='cRename'){ciRename=true;renderCi()}
+  else if(a==='cRenameCancel'){ciRename=false;renderCi()}
+  else if(a==='cMem'){haptic();openLp('mem',b)}
+  else if(a==='cMute')toggleMute(id);
+  else if(a==='cDelAsk'){const r=document.querySelector(`.cvrow[data-id="${CSS.escape(id)}"]`)||b;document.querySelectorAll('.swf.open').forEach(x=>setOpen(x,false));if(inLp){const x=msgLp('cvdel',r);if(x)lpSwap(x[0],x[1])}else openLp('cvdel',r)}
+  else if(a==='cLeaveAsk')openLp('cvdel',b);
+  else if(a==='cDel')leaveOrDelete(id);
+  else if(a==='cCopy'){const o=outbox.find(x=>x.id===id),m=o?{b:o.b}:cv&&cv.msgs.find(x=>x.id===id);if(m)copyText(m.b).then(ok=>toast(ok?'Copied.':'Couldn’t copy.'))}
+  else if(a==='cEdit')startEdit(id);
+  else if(a==='cEditCancel')cancelEdit();
+  else if(a==='cDelMsg')delMsg(id);
+  else if(a==='cDelMsgAsk')lpSwap('Delete this message for everyone? It will show as “Message deleted”.',lpItem('Delete','trash',`data-act="cDelMsg" data-id="${esc(id)}"`,1)+lpCancelBtn);
+  else if(a==='cRetry'){const o=outbox.find(x=>x.id===id);if(o){o.fail=null;saveOutbox();renderChatMsgs();flushOutbox()}}
+  else if(a==='cRepAsk'){const p=nameOf(uid),items=[['spam','Spam'],['harassment','Harassment or bullying'],['other','Something else']].map(([k,l])=>lpItem(l,'flag',`data-act="cReport" data-uid="${esc(uid)}" data-r="${k}"${b.dataset.mid?` data-mid="${esc(b.dataset.mid)}"`:''}`)).join('')+lpCancelBtn;
+    if(inLp)lpSwap(`Report @${p.username}? Tell us what’s wrong.`,items);else{openLp('rep',b);lpSwap(`Report @${p.username}? Tell us what’s wrong.`,items)}}
+  else if(a==='cReport'){const c=cv&&chatById(cv.id);sendReport(uid,b.dataset.r,c&&c.people.some(p=>p.id===uid)?c.id:null,b.dataset.mid)}
+  else if(a==='cBlockAsk'){const p=nameOf(uid),items=lpItem('Block','block',`data-act="cBlock" data-uid="${esc(uid)}"`,1)+lpCancelBtn,t=`Block @${p.username}? They won’t be able to message you, and you won’t see their messages. They won’t be told.`;
+    if(inLp)lpSwap(t,items);else{openLp('rep',b);lpSwap(t,items)}}
+  else if(a==='cBlock')setBlock(uid,true,nameOf(uid).username);
+  else if(a==='cUnblock')setBlock(uid,false,nameOf(uid).username);
+  else if(a==='cRmAsk'){const p=nameOf(uid);lpSwap(`Remove @${p.username} from the group?`,lpItem('Remove','leave',`data-act="cRm" data-uid="${esc(uid)}"`,1)+lpCancelBtn)}
+  else if(a==='cRm')removeMember(uid);
+  else if(a==='cMsgFriend')messageFriend(uid);
+},true);
+document.addEventListener('submit',e=>{
+  if(e.target.id==='ncFoot'){e.preventDefault();ncGo()}
+  else if(e.target.id==='ciFoot'){e.preventDefault();addPeople()}
+  else if(e.target.id==='ciName'){e.preventDefault();renameGroup()}
+});
+document.addEventListener('input',e=>{if(e.target.id==='ncName')ncName=e.target.value;else if(e.target.id==='cvQ'){cvQ=e.target.value;renderMsgList()}});
+document.addEventListener('change',e=>{if(e.target.id==='ciMute'&&cv){const c=chatById(cv.id);if(c&&c.muted!==e.target.checked)toggleMute(c.id)}});
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape'||$('#lpMenu'))return;
+  if($('#ncsheet')){e.preventDefault();closeNc()}
+  else if($('#cisheet')){e.preventDefault();if(ciRename){ciRename=false;renderCi()}else if(ciPage!=='info'){ciPage='info';renderCi()}else closeCi()}
+  else if(cv&&chatShown()&&!$('#prsheet')){e.preventDefault();if(cv.edit)cancelEdit();else{closeChat();location.hash='messages'}}
+});
+
+/* ---- live updates (Supabase Realtime), with a quiet fallback ---- */
+const RT={ws:null,ok:false,ref:0,hb:null,retry:0,timer:null,tk:null};
+const RT_TOPIC='realtime:forma-chats';
+function rtSend(o){try{if(RT.ws&&RT.ws.readyState===1)RT.ws.send(JSON.stringify(o))}catch(e){}}
+async function rtStart(){
+  if(!ACCOUNTS||!auth||RT.ws||!('WebSocket' in window)||!navigator.onLine)return;
+  clearTimeout(RT.timer);let t;try{t=await token()}catch(e){rtLater();return}
+  if(!auth||RT.ws)return;
+  let ws;try{ws=new WebSocket(SUPA_URL.replace(/^http/,'ws')+'/realtime/v1/websocket?apikey='+encodeURIComponent(SUPA_KEY)+'&vsn=1.0.0')}catch(e){rtLater();return}
+  RT.ws=ws;RT.tk=t;
+  ws.onopen=()=>{const r=String(++RT.ref);
+    rtSend({topic:RT_TOPIC,event:'phx_join',ref:r,join_ref:r,payload:{config:{broadcast:{ack:false,self:false},presence:{key:''},private:false,
+      postgres_changes:['messages','conversation_members','conversations'].map(table=>({event:'*',schema:'public',table}))},access_token:t}});
+    clearInterval(RT.hb);RT.hb=setInterval(rtBeat,25000)};
+  ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}if(!m||m.topic!==RT_TOPIC)return;
+    if(m.event==='phx_reply'&&m.payload){if(m.payload.status==='ok'){if(!RT.ok){RT.ok=true;RT.retry=0;schedChats(0);refreshOpen();flushOutbox()}}else ws.close()}
+    else if(m.event==='system'&&m.payload&&m.payload.status==='error')ws.close();
+    else if(m.event==='postgres_changes'&&m.payload&&m.payload.data)rtChange(m.payload.data);
+    else if(m.event==='phx_error'||m.event==='phx_close')ws.close()};
+  ws.onclose=ws.onerror=()=>{if(RT.ws!==ws)return;RT.ws=null;RT.ok=false;clearInterval(RT.hb);try{ws.close()}catch(x){}rtLater()};
+}
+async function rtBeat(){
+  rtSend({topic:'phoenix',event:'heartbeat',payload:{},ref:String(++RT.ref)});
+  try{const t=await token();if(t!==RT.tk){RT.tk=t;rtSend({topic:RT_TOPIC,event:'access_token',payload:{access_token:t},ref:String(++RT.ref)})}}catch(e){}
+}
+function rtLater(){if(!auth)return;clearTimeout(RT.timer);RT.timer=setTimeout(rtStart,Math.min(30000,1000*2**RT.retry++))}
+function rtStop(){clearTimeout(RT.timer);clearInterval(RT.hb);const ws=RT.ws;RT.ws=null;RT.ok=false;RT.retry=0;if(ws)try{ws.close()}catch(e){}}
+function rtChange(d){
+  const rec=d.record||d.new||{},tbl=d.table;
+  if(tbl==='messages'&&cv&&rec.conversation_id===cv.id&&rec.id&&typeof rec.body==='string'&&chatShown()){
+    if(!blocked.has(rec.sender_id)){cv.msgs=mergeMsgs(cv.msgs,[normMsg(rec)]);renderChatMsgs();saveCache();if(rec.sender_id!==meId())markRead()}
+  }
+  schedChats(tbl==='messages'?150:300);
+}
+// Without live updates (blocked network, server trouble), check quietly instead.
+setInterval(()=>{if(!auth||RT.ok||document.visibilityState!=='visible'||!navigator.onLine)return;schedChats(0);refreshOpen();rtStart()},10000);
+addEventListener('online',()=>{if(!auth)return;flushOutbox();rtStart();schedChats(500)});
+addEventListener('offline',()=>{if(RT.ws)RT.ws.close()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&auth){flushOutbox();rtStart();schedChats(200);refreshOpen();markRead()}});
+function chatsStart(){if(!ACCOUNTS||!auth)return;renderChatBadge();loadChats().catch(()=>{});rtStart();flushOutbox();loadFriends(true).then(()=>{if(cv)renderChatFoot();if($('#ncsheet'))renderNc()}).catch(()=>{})}
+function chatsClear(){
+  rtStop();closeNc();closeCi(false);closeChat();
+  ['lt-chats','lt-outbox','lt-mcache','lt-blocks'].forEach(k=>localStorage.removeItem(k));
+  chats={list:[],at:0};outbox=[];mcache={};blocked=new Set();renderChatBadge();
+}
 // Links from emails (confirm sign-up, reset password) come back with the login in the address.
 let pendingLink=null;
 if(ACCOUNTS&&/(^|[#&])(access_token|error_description)=/.test(location.hash)){
@@ -1920,7 +2612,7 @@ if(ACCOUNTS){
     loggedIn(d).then(()=>{if(type==='recovery')showAuth('reset');else if(type==='signup')toast('Email confirmed. Welcome to FORMA.')})
       .catch(e=>showAuth('login',isNet(e)?'You’re offline. Connect to the internet and try again.':'That link didn’t work. Log in or ask for a new one.'));
   }else if(!auth)showAuth('login',pendingLink&&pendingLink.error);
-  else{if(!sync){sync={uid:auth.user.id,last:'',first:true,dirty:{},mod:{}};saveSync()}setTimeout(runSync,300);loadProfile()}
+  else{if(!sync){sync={uid:auth.user.id,last:'',first:true,dirty:{},mod:{}};saveSync()}setTimeout(runSync,300);loadProfile();setTimeout(chatsStart,350)}
 }
 render();
 }
