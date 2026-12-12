@@ -1,7 +1,7 @@
 // FORMA service worker: keeps the app working offline at the gym.
 // VERSION is rewritten with a timestamp by deploy.sh on every deploy,
 // so each deploy gets a fresh cache name and phones replace the old copy.
-const VERSION = 'forma-20261212-050337';
+const VERSION = 'forma-20261212-050645';
 const SHELL = ['./', 'index.html', 'manifest.json', 'icons/favicon.ico', 'icons/favicon-32.png', 'icons/favicon-16.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-512-maskable.png', 'icons/apple-touch-icon.png', 'fonts/poppins-700.woff2', 'fonts/syncopate-700.woff2'];
 
 // Install: download a fresh copy of the app (skipping the browser's HTTP cache),
@@ -35,7 +35,9 @@ self.addEventListener('fetch', e => {
   if (isPage) {
     e.respondWith(
       fetch(req, { cache: 'no-cache' }).then(res => {
-        if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put('index.html', copy)); }
+        // Only the app's own page becomes the offline copy (never another page like haptics.html).
+        const app = url.pathname.endsWith('/') || url.pathname.endsWith('/index.html');
+        if (res.ok && app && url.origin === location.origin) { const copy = res.clone(); caches.open(VERSION).then(c => c.put('index.html', copy)); }
         return res;
       }).catch(() => caches.match('index.html').then(hit => hit || caches.match('./')))
     );
