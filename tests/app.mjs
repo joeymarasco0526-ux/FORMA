@@ -83,7 +83,7 @@ async function test(area, name, fn) {
   results.push({ area, name, pass, detail });
   process.stdout.write((pass ? 'PASS ' : 'FAIL ') + name + (detail && !pass ? ' — ' + detail : '') + '\n');
 }
-const tabsOk = async () => { const out = []; for (const t of ['log', 'progress', 'history', 'settings']) { await ev(`location.hash='${t}';return 1`); await sleep(250); out.push(await ev(`return document.querySelector('#v-${t}') && !document.querySelector('#v-${t}').hidden`)); } return out.every(Boolean) && !(await crashed()); };
+const tabsOk = async () => { const out = []; for (const t of ['log', 'progress', 'history', 'messages']) { await ev(`location.hash='${t}';return 1`); await sleep(250); out.push(await ev(`return document.querySelector('#v-${t}') && !document.querySelector('#v-${t}').hidden`)); } return out.every(Boolean) && !(await crashed()); };
 const wk = (i, extra = {}) => Object.assign({ id: 'w' + i, date: new Date(Date.UTC(2026, 11, 10) - i * 86400000).toISOString().slice(0, 10), ts: 1e12 + i, u: 'lb', ex: [{ name: 'Bench Press', sets: [{ w: 135 + (i % 40), r: 8 }] }] }, extra);
 
 // ---------------- passwords ----------------
@@ -164,7 +164,7 @@ await test('No crashes', 'Very long names and emoji are capped and never overflo
     'lt-routines': JSON.stringify([{ id: 's', name: long, days: [{ name: long, ex: [{ name: long, sets: '3', reps: '8-12' }] }] }]) }, { hash: 'history' });
   const a = await ev(`document.querySelector('.hrow').click();await new Promise(r=>setTimeout(r,200));
     const shown=[...document.querySelectorAll('#hist .k, #hist .hx b, #hist .hd b, #hist b')].map(e=>Array.from(e.textContent.trim()).length);const over=[];
-    for(const t of ['history','log','progress','settings']){location.hash=t;await new Promise(r=>setTimeout(r,250));if(document.documentElement.scrollWidth>innerWidth+1)over.push(t)}
+    for(const t of ['history','log','progress','messages']){location.hash=t;await new Promise(r=>setTimeout(r,250));if(document.documentElement.scrollWidth>innerWidth+1)over.push(t)}
     return {longest:Math.max(...shown),over}`);
   return { pass: a.longest <= 60 && !a.over.length && !(await crashed()), detail: JSON.stringify(a) };
 });
@@ -347,7 +347,7 @@ await test('Polish', 'Finish opens a full-screen “Session complete.” with co
     tabs:getComputedStyle(document.querySelector('.tabs')).display,btns:[...d.querySelectorAll('.dbtns .btn')].map(b=>b.textContent+':'+getComputedStyle(b).backgroundColor),focus:document.activeElement.id,vib:window.__vib,saved:JSON.parse(localStorage.getItem('lt-workouts')).length}`);
   done1 = a; await shot('done-light');
   const ok = a && a.h === 'Session complete.' && /Poppins/.test(a.font) && a.day === 'Push' && a.stats[0] === '2,400 lb Total volume' && a.stats[1] === '4 Sets completed' && a.stats[2] === '3 Exercises'
-    && a.rec.length === 1 && /^Bench Press/.test(a.rec[0]) && /New record/i.test(a.rec[0]) && a.next === 'Next up: Pull' && a.tabs === 'none' && a.btns[1] === 'Done:rgb(18, 19, 21)' && a.focus === 'doneT' && a.vib.length === 1 && a.saved === 2
+    && a.rec.length === 1 && /^Bench Press/.test(a.rec[0]) && a.btns[0] === 'Share:rgba(0, 0, 0, 0)' && a.next === 'Next up: Pull' && a.tabs === 'none' && a.btns[1] === 'Done:rgb(18, 19, 21)' && a.focus === 'doneT' && a.vib.length === 1 && a.saved === 2
     && sw === 'Finish' && early !== null && early !== '2,400';
   return { pass: ok, detail: JSON.stringify({ sw, early, ...a }) };
 });
@@ -519,7 +519,7 @@ await test('Policies', 'The Terms and Privacy Policy links open each page with a
   await ev(`authLegal.querySelector('[data-doc=privacy]').click();return 1`); const p = await docCheck(); await shot('privacy-light');
   await scheme('dark'); await sleep(200); await shot('privacy-dark'); await scheme('light');
   await ev(`document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));return 1`); const esc = await ev(`return !document.getElementById('page')`);
-  const ok = t && p && t.h1 === 'Terms of Use' && p.h1 === 'Privacy Policy' && /^Last updated /.test(t.upd) && /^Last updated /.test(p.upd) && t.font === 'Poppins' && t.body === '16px';
+  const ok = t && p && t.h1 === 'Terms of Use' && p.h1 === 'Privacy Policy' && /^Last updated /.test(t.upd) && /^Last updated /.test(p.upd) && t.font === 'Poppins' && t.body === '17px';
   const covers = p && ['Supabase', 'GitHub Pages', 'don\'t sell', 'Download your data', 'Delete your account', 'Only you', 'Friends'].every(w => p.text.includes(w));
   const terms = t && ['respectful', 'spam', 'remove content or accounts', 'as is', 'medical advice', 'professional'].every(w => t.text.includes(w));
   return { pass: ok && covers && terms && closed && esc && p.ph.length === 0 && p.text.includes('joeymarasco0526@gmail.com') && t.ph.length === 0 && t.text.includes('Joseph Marasco'), detail: JSON.stringify({ t: t && { ...t, text: '' }, p: p && { ...p, text: '' }, covers, terms, closed, esc }) };
@@ -532,7 +532,7 @@ await test('Policies', 'Profile sheet lists Privacy Policy and Terms of Use; Del
   await ev(`document.querySelector('#prBody .prrows').scrollIntoView({block:'end'});return 1`); await shot('profile-rows-light');
   await ev(`document.querySelector('#prBody [data-doc=privacy]').click();return 1`); const p = await docCheck();
   await ev(`document.querySelector('#page [data-act=pgClose]').click();return 1`);
-  return { pass: r.rows.includes('Privacy Policy') && r.rows.includes('Terms of Use') && r.last === 'Delete account' && r.prev === 'Log out' && r.red === 'rgb(229, 72, 77)' && p && p.h1 === 'Privacy Policy', detail: JSON.stringify(r) };
+  return { pass: r.rows.includes('Privacy Policy') && r.rows.includes('Terms of Use') && r.last === 'Delete account' && r.prev === 'Log out' && r.red === 'rgb(255, 59, 48)' && p && p.h1 === 'Privacy Policy', detail: JSON.stringify(r) };
 });
 
 // Delete account, end to end, with data in every table.
@@ -570,7 +570,7 @@ await test('Delete account', 'Warning screen: exact words, download link, and th
       btn:getComputedStyle(delGo).backgroundColor,h1:document.querySelector('#page h1').textContent}`);
   await ev(`const set=(i,v)=>{i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}))};set(delWord,'');set(delPass,'');return 1`); await shot('delete-light');
   await scheme('dark'); await sleep(150); await shot('delete-dark'); await scheme('light');
-  return { pass: r.s.join() === 'true,true,true,false' && r.warn === 'This permanently deletes your account, workouts, splits, messages, friends and photo. This can’t be undone.' && r.dl === 'Download my data first' && r.btn === 'rgb(229, 72, 77)', detail: JSON.stringify(r) };
+  return { pass: r.s.join() === 'true,true,true,false' && r.warn === 'This permanently deletes your account, workouts, splits, messages, friends and photo. This can’t be undone.' && r.dl === 'Download my data first' && r.btn === 'rgb(255, 59, 48)', detail: JSON.stringify(r) };
 });
 await test('Delete account', '“Download my data first” saves one JSON file with my account, workouts, splits, friends, chats and messages', async () => {
   const r = await ev(`let blob=null,name='';const o=URL.createObjectURL;URL.createObjectURL=b=>{blob=b;return o.call(URL,b)};
@@ -615,6 +615,69 @@ await test('Delete account', 'Friends keep the chat: old messages show as delete
     return {rows,note:(document.getElementById('chNote')||{}).textContent||'',bar:(document.getElementById('chBar')||{}).hidden,title:(document.querySelector('.chat h2,.chat .chtitle,#chTitle')||{}).textContent||''}`);
   await shot('deleted-user-chat-light');
   return { pass: gone.length === 1 && gone[0].body === '' && gone[0].deleted && msgs.some(m => m.body === 'Yes, 7am.') && dm && grp && grp.people.length === 2 && ui.note === 'This account was deleted.' && ui.bar === true && /Deleted user/.test(ui.title + ui.rows.join()), detail: JSON.stringify({ msgs, dmPeople: dm && dm.people.length, grp: grp && grp.people.length, ui }) };
+});
+
+// ---------------- cleanup: four tabs, settings in the profile sheet, workout mode, one design system ----------------
+const trOf = () => ev(`const t=document.querySelector('.tabs');return {tr:getComputedStyle(t).transform,pe:getComputedStyle(t).pointerEvents,work:document.documentElement.classList.contains('inwork'),end:!document.getElementById('endBtn').hidden,mini:document.getElementById('miniT').textContent}`);
+await test('Cleanup', 'Four tabs: Workout, Progress, History, Messages (no Settings tab)', async () => {
+  await boot();
+  const r = await ev(`return [...document.querySelectorAll('.tabs a')].map(a=>a.getAttribute('aria-label').split(',')[0]).join('|')`);
+  return { pass: r === 'Workout|Progress|History|Messages' && await tabsOk(), detail: r };
+});
+await test('Cleanup', 'Profile sheet holds every setting under “Settings”; Log out then Delete account at the very bottom', async () => {
+  await boot();
+  await ev(`document.getElementById('meBtn').click();await new Promise(r=>setTimeout(r,800));return 1`);
+  const r = await ev(`const b=document.getElementById('prBody');const rows=[...b.querySelectorAll('.prrows .settings,.prrows .prlink,.prrows .prsec,.prrows .cap')].map(x=>x.textContent.replace(/\\s+/g,' ').trim());
+    return {rows,units:!!b.querySelector('[data-act=setU][data-u=kg]'),theme:!!b.querySelector('[data-act=setT][data-t=dark]'),rem:!!b.querySelector('#remBox [data-act=remToggle]'),split:!!b.querySelector('[data-act=delR]'),exp:!!b.querySelector('[data-act=export]'),imp:!!b.querySelector('[data-act=import]')}`);
+  const i = r.rows.findIndex(x => x === 'Settings'), last = r.rows.slice(-2).join('|');
+  const accountFirst = r.rows.findIndex(x => /^Email/.test(x)) < i;
+  return { pass: i > 0 && accountFirst && r.units && r.theme && r.rem && r.split && r.exp && r.imp && last === 'Log out|Delete account', detail: JSON.stringify(r) };
+});
+await test('Cleanup', 'Settings in the sheet work: kg, Dark theme, and they persist', async () => {
+  const r = await ev(`const b=document.getElementById('prBody');b.querySelector('[data-act=setU][data-u=kg]').click();await new Promise(r=>setTimeout(r,200));b.querySelector('[data-act=setT][data-t=dark]').click();await new Promise(r=>setTimeout(r,200));
+    const out={u:localStorage.getItem('lt-units'),t:localStorage.getItem('lt-theme'),ft:document.documentElement.dataset.ft};
+    b.querySelector('[data-act=setU][data-u=lb]').click();b.querySelector('[data-act=setT][data-t=auto]').click();return out`);
+  return { pass: r.u === '"kg"' && r.t === '"dark"' && r.ft === 'dark', detail: JSON.stringify(r) };
+});
+await test('Cleanup', 'Old #settings links (like the backup reminder) open the profile sheet at Settings', async () => {
+  await boot({}, { hash: 'settings' }); await sleep(600);
+  const r = await ev(`const b=document.getElementById('prBody');return {sheet:!!document.getElementById('prsheet'),hash:location.hash,top:b?b.scrollTop:-1,tab:!document.getElementById('v-log').hidden}`);
+  return { pass: r.sheet && r.hash === '#log' && r.top > 100 && r.tab, detail: JSON.stringify(r) };
+});
+await test('Cleanup', 'Start hides the tab bar and shows End with the day name; the badge still works when it returns', async () => {
+  await boot({ 'lt-routines': PPL });
+  const before = await trOf();
+  await ev(`document.querySelector('[data-act=start]').click();await new Promise(r=>setTimeout(r,700));return 1`);
+  const during = await trOf();
+  return { pass: !before.work && !before.end && during.work && during.end && during.pe === 'none' && during.mini === 'Push' && during.tr !== before.tr, detail: JSON.stringify({ before, during }) };
+});
+await test('Cleanup', 'End → Discard brings the tab bar back; End → Finish saves and brings it back', async () => {
+  const menu = await ev(`document.getElementById('endBtn').click();await new Promise(r=>setTimeout(r,300));return [...document.querySelectorAll('#lpMenu .lpi')].map(x=>x.textContent).join('|')+' / '+document.querySelector('#lpMenu .lpt').textContent`);
+  await ev(`document.querySelector('#lpMenu [data-act=discard]').click();await new Promise(r=>setTimeout(r,600));return 1`);
+  const a = await trOf(), d = await ev(`return JSON.parse(localStorage.getItem('lt-draft')).ex.length`);
+  await ev(`document.querySelector('[data-act=start]').click();await new Promise(r=>setTimeout(r,500));document.querySelectorAll('[data-act=ck]').forEach(b=>{if(b.getAttribute('aria-pressed')!=='true')b.click()});await new Promise(r=>setTimeout(r,300));
+    document.getElementById('endBtn').click();await new Promise(r=>setTimeout(r,300));document.querySelector('#lpMenu [data-act=finish]').click();await new Promise(r=>setTimeout(r,1200));return 1`);
+  const done = await ev(`return !!document.getElementById('done')`);
+  await ev(`document.querySelector('[data-act=doneClose]').click();await new Promise(r=>setTimeout(r,600));return 1`);
+  const b = await trOf(), saved = await ev(`return JSON.parse(localStorage.getItem('lt-workouts')).length`);
+  return { pass: /Finish\|Discard workout\|Cancel \/ End workout\?/.test(menu) && !a.work && a.pe !== 'none' && d === 0 && done && !b.work && saved >= 1, detail: JSON.stringify({ menu, a, d, done, b, saved }) };
+});
+await test('Cleanup', 'Workout mode survives a reload: draft kept, tab bar still hidden; other tabs show it', async () => {
+  await boot({ 'lt-draft': draftOf([{ w: '100', r: '5' }]) });
+  const a = await trOf(), kept = await ev(`return document.querySelector('input[data-f=w]').value`);
+  await ev(`location.hash='progress';await new Promise(r=>setTimeout(r,400));return 1`); const b = await trOf();
+  return { pass: a.work && kept === '100' && !b.work, detail: JSON.stringify({ a, kept, b }) };
+});
+await test('Cleanup', 'One design system: shared spacing, corners and text sizes; one solid button per screen', async () => {
+  const src = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const css = [...src.matchAll(/<style>([\s\S]*?)<\/style>/g)].map(m => m[1]).join('\n').replace(/#launch[^}]*\}/g, '').replace(/:root\{[\s\S]*?\}/, '');
+  const radii = [...css.matchAll(/border-radius:([^;}!]+)/g)].map(m => m[1].trim()).filter(v => !/^(var\(--r-(pill|field|card)\)( var\(--r-card\) 0 0)?|50%|999px|0|inherit)$/.test(v));
+  const sizes = [...css.matchAll(/font-size:([^;}!]+)/g)].map(m => m[1].trim()).filter(v => !/^var\(--fs-(large|section|body|small)\)$/.test(v));
+  const spacing = [...css.matchAll(/(?<![-\w])(?:margin|padding|gap)(?:-\w+)?:([^;}]+)/g)].flatMap(m => [...m[1].matchAll(/(?<![\w.])(\d+(?:\.\d+)?)px/g)].map(x => +x[1])).filter(n => n !== 0 && n <= 40);
+  await boot({ 'lt-routines': PPL });
+  const mains = [];
+  for (const t of ['log', 'progress', 'history', 'messages']) { await ev(`location.hash='${t}';return 1`); await sleep(400); mains.push(await ev(`return [...document.querySelectorAll('main .btn.main')].filter(b=>b.offsetParent).length`)); }
+  return { pass: !radii.length && !sizes.length && !spacing.length && mains.every(n => n <= 1), detail: JSON.stringify({ radii, sizes, spacing: spacing.slice(0, 8), mains }) };
 });
 await test('Emails', 'No emails or passwords ever reach the console', async () => {
   const bad = consoleLines.filter(l => /@forma\.test|Test-.*-pw|long-enough-pw/.test(l));

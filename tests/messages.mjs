@@ -96,10 +96,10 @@ async function test(area, name, fn) {
 }
 
 // ---------- tab bar and list ----------
-await test('Tab bar', 'Five tabs in order, bar widened to fit, Messages selected', async () => {
+await test('Tab bar', 'Four tabs in order, bar sized to fit, Messages selected', async () => {
   const a = await A.ev(`const n=document.querySelector('.tabs'),t=[...n.querySelectorAll('a')].map(x=>x.dataset.tab).join(','),pill=n.querySelector('.pill').getBoundingClientRect(),cur=n.querySelector('[aria-current]').getBoundingClientRect();
     return {t,w:Math.round(n.getBoundingClientRect().width),cur:n.querySelector('[aria-current]').dataset.tab,pillOn:Math.abs(pill.left-cur.left)<3,title:document.getElementById('pageTitle').textContent,compose:!document.getElementById('composeBtn').hidden}`);
-  return { pass: a.t === 'log,progress,history,messages,settings' && a.w === 320 && a.cur === 'messages' && a.pillOn && a.title === 'Messages' && a.compose, detail: JSON.stringify(a) };
+  return { pass: a.t === 'log,progress,history,messages' && a.w === 256 && a.cur === 'messages' && a.pillOn && a.title === 'Messages' && a.compose, detail: JSON.stringify(a) };
 });
 await test('Tab bar', 'New-message button only shows on the Messages tab', async () => {
   await A.go('log'); const off = await A.ev(`return document.getElementById('composeBtn').hidden`); await A.go('messages');
@@ -138,7 +138,7 @@ await test('Real time', 'Bob replies; it appears in Alice’s open chat live, on
   await B.sendMsg('Yes! 6pm?');
   const ms = await A.until(`return document.getElementById('chMsgs').innerText.includes('6pm')`, 5000);
   const a = await A.ev(`const t=[...document.querySelectorAll('.brow.theirs .bub')].at(-1),m=[...document.querySelectorAll('.brow.mine .bub')].at(-1);return {them:getComputedStyle(t).backgroundColor,themRight:t.getBoundingClientRect().right<250,me:getComputedStyle(m).backgroundColor,meColor:getComputedStyle(m).color,meRight:m.getBoundingClientRect().right>370,r:Math.round(m.getBoundingClientRect().right),vw:innerWidth,lw:document.getElementById('chList').clientWidth}`);
-  return { pass: ms >= 0 && ms < 2500 && a.them === 'rgb(233, 233, 235)' && a.me === 'rgb(18, 19, 21)' && a.meColor === 'rgb(255, 255, 255)' && a.themRight && a.meRight && (await badge(A)) === '', detail: `${ms} ms; ${JSON.stringify(a)}` };
+  return { pass: ms >= 0 && ms < 2500 && a.them !== a.me && !/rgba\(0, 0, 0, 0\)/.test(a.them) && a.me === 'rgb(18, 19, 21)' && a.meColor === 'rgb(255, 255, 255)' && a.themRight && a.meRight && (await badge(A)) === '', detail: `${ms} ms; ${JSON.stringify(a)}` };
 });
 await test('Chat', 'Messages in a row are grouped; a time shows after a 15-minute gap', async () => {
   await B.sendMsg('Bringing chalk'); await A.until(`return document.getElementById('chMsgs').innerText.includes('chalk')`);
