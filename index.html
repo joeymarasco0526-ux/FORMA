@@ -66,6 +66,49 @@ button,input,select{font:inherit;color:inherit}
 .step.shine{position:relative}
 .step.shine::after{content:"";position:absolute;top:0;bottom:0;left:0;width:55%;pointer-events:none;background:linear-gradient(100deg,transparent,light-dark(rgba(255,255,255,.9),rgba(255,255,255,.38)),transparent);transform:translateX(-120%);animation:shine .8s cubic-bezier(.3,.7,.3,1) forwards}
 @keyframes shine{to{transform:translateX(280%)}}
+/* Full-screen pages: Privacy Policy, Terms, Delete account, Welcome */
+.page{position:fixed;inset:0;z-index:120;display:flex;flex-direction:column;overflow-y:auto;background:var(--bg);color:var(--ink);animation:donein .45s var(--spring)}
+.pghead{position:sticky;top:0;z-index:2;display:flex;justify-content:flex-end;padding:calc(6px + env(safe-area-inset-top)) 8px 2px;background:color-mix(in srgb,var(--bg) 88%,transparent);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.pghead button{min-height:44px;padding:8px 10px;border:0;background:none;color:var(--ink);font:600 17px var(--sys);cursor:pointer}
+.pgbody{width:100%;max-width:640px;margin:0 auto;padding:6px max(6vw,24px) calc(48px + env(safe-area-inset-bottom))}
+.pgbody h1{margin:0;font:700 clamp(32px,9vw,38px)/1.1 var(--head);letter-spacing:-.02em;outline:none}
+.pgbody .upd{margin:8px 0 22px;color:var(--mute);font-size:14px}
+.pgbody h2{margin:28px 0 6px;font:600 19px/1.3 var(--sys);letter-spacing:0}
+.pgbody p,.pgbody li{margin:0 0 10px;font-size:16px;line-height:1.55}
+.pgbody ul{margin:0 0 10px;padding-left:20px}
+.pgbody li{margin:0 0 6px}
+.ph{font-weight:700;border-bottom:1.5px dashed currentColor} /* a part you need to fill in */
+.dwarn{margin:14px 0 6px!important;font-size:17px!important}
+.delform{display:flex;flex-direction:column;gap:14px;margin-top:22px}
+.fld{display:flex;flex-direction:column;gap:6px;font:600 14px var(--sys);color:var(--mute)}
+.fld input{color:var(--ink);font-weight:400}
+.btn.delgo{background:#e5484d;color:#fff}
+.btn.delgo:disabled{opacity:.35;cursor:default}
+.delerr{min-height:1.2em;margin:0!important;color:#e5484d;font-size:15px!important}
+.authlegal{margin:2px 0 0;text-align:center;color:var(--mute);font-size:13px;line-height:1.5}
+.authlegal .authlink{min-height:0;padding:0;font-size:13px;color:var(--mute)}
+/* Welcome */
+.wel{overflow:hidden}
+.wview{flex:1;overflow:hidden;touch-action:pan-y}
+.wtrack{display:flex;height:100%;transition:transform .5s var(--spring)}
+.wtrack.drag{transition:none}
+.wslide{flex:0 0 100%;display:flex;flex-direction:column;justify-content:center;padding:calc(40px + env(safe-area-inset-top)) max(7vw,28px) 20px;overflow-y:auto}
+.wslide h1{margin:0;font:700 clamp(30px,8.6vw,36px)/1.12 var(--head);letter-spacing:-.02em}
+.wwm{margin:0;text-align:center;font:700 clamp(34px,10vw,44px)/1 Syncopate,var(--sys);letter-spacing:.3em;padding-left:.3em}
+.wline{margin:22px 0 0;text-align:center;color:var(--mute);font:500 18px/1.4 var(--sys)}
+.wsub{margin:10px 0 26px;color:var(--mute);font-size:16px}
+.wseg{width:100%;max-width:300px;height:44px;font-weight:600}
+.wtpl{margin:24px 0 8px;border-top:.5px solid var(--line)}
+.wrow{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 2px;border:0;border-bottom:.5px solid var(--line);background:none;color:var(--ink);text-align:left;cursor:pointer;font:inherit}
+.wrow b{display:block;font-weight:600;font-size:17px}.wrow small{display:block;color:var(--mute);font-size:14px}
+.wrow span{flex:1;min-width:0}.wrow svg{flex:none;color:var(--mute)}
+.wrow:active{opacity:.6}
+.wskip3{align-self:center;margin-top:6px}
+.wdots{margin:0 auto}
+.wbtns{display:flex;gap:10px;width:100%;max-width:560px;margin:4px auto 0;padding:6px max(7vw,28px) calc(16px + env(safe-area-inset-bottom))}
+.wbtns .btn{flex:1}
+.wbtns[hidden]{display:flex;visibility:hidden}
+html:has(#page,#welcome) .toast{z-index:130!important}
 /* Session complete */
 html.indone .tabs{display:none}
 .done{position:fixed;inset:0;z-index:55;display:flex;flex-direction:column;overflow-y:auto;padding:calc(60px + env(safe-area-inset-top)) max(6vw,24px) calc(20px + env(safe-area-inset-bottom));background:var(--bg);color:var(--ink);animation:donein .5s var(--spring)}
@@ -720,6 +763,7 @@ h2{margin-top:44px;font:700 20px/1.15 var(--head);letter-spacing:-.02em;color:va
     <button class="btn main big" type="submit" id="authGo">Continue</button>
     <button class="authlink" type="button" id="authForgot">Forgot password?</button>
     <p class="authswitch"><span id="authQ">New to FORMA?</span> <button class="authlink" type="button" id="authSwitch">Create account</button></p>
+    <p class="authlegal" id="authLegal" hidden>By creating an account you agree to the <button class="authlink" type="button" data-doc="terms">Terms</button> and <button class="authlink" type="button" data-doc="privacy">Privacy Policy</button>.</p>
   </form>
 </div>
 
@@ -828,7 +872,7 @@ const validSets=e=>e.sets.filter(s=>+s.w>0&&+s.r>0);
 let hswAt=0;
 document.addEventListener('click',e=>{const l=e.target.closest&&e.target.closest('.tapsw');if(!l)return;
   if(e.target.tagName==='INPUT'){e.stopImmediatePropagation();return}hswAt=Date.now()},true);
-function toast(html){const t=$('#toast');t.innerHTML=html;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),3500)}
+function toast(html){if(html==='Synced.'&&document.getElementById('welcome'))return;const t=$('#toast');t.innerHTML=html;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),3500)}
 
 /* ---------- storage ---------- */
 const local={
@@ -1648,6 +1692,13 @@ document.addEventListener('click',e=>{
   else if(a==='hx'){const id=b.dataset.id;histOpen.has(id)?histOpen.delete(id):histOpen.add(id);renderHistory();const h=document.querySelector(`.hrow[data-id="${CSS.escape(id)}"]`);if(h)h.focus()}
   else if(a==='finish')finish();
   else if(a==='doneShare')shareCard();
+  else if(a==='delOpen')openDelete();
+  else if(a==='exportMe')exportMe(b);
+  else if(a==='pgClose')closePage();
+  else if(a==='wNext')welcomeGo(wPos+1);
+  else if(a==='wGo')welcomeGo(+b.dataset.p);
+  else if(a==='wDone')finishWelcome();
+  else if(a==='wTpl')welcomeTpl(b.dataset.t);
   else if(a==='doneClose')closeDone();
   else if(a==='export')exportData();
   else if(a==='remToggle'){remOpen=!remOpen;b.setAttribute('aria-expanded',String(remOpen));$('#remOpts').hidden=!remOpen}
@@ -1880,7 +1931,7 @@ function showAuth(mode,msg){
   $('#authErr').textContent=msg&&mode!=='check'?msg:'';
   $('#authGo').textContent=T.go;
   $('#authForgot').hidden=mode!=='login';
-  $('#authQ').textContent=T.q;$('#authSwitch').textContent=T.sw;$('#authSwitch').parentNode.hidden=!T.sw;
+  $('#authQ').textContent=T.q;$('#authSwitch').textContent=T.sw;$('#authSwitch').parentNode.hidden=!T.sw;$('#authLegal').hidden=mode!=='signup';
 }
 function hideAuth(){['#aEmail','#aUser','#aPass'].forEach(q=>$(q).value='');setEye(false);$('#auth').hidden=true;document.querySelectorAll('body>header,body>main,body>nav,#mini').forEach(x=>x.inert=false)}
 const USER_RE=/^[a-z0-9_]{3,20}$/;
@@ -1937,7 +1988,7 @@ $('#authForm').addEventListener('submit',async e=>{
       let d;
       try{d=await api('/auth/v1/signup?redirect_to='+encodeURIComponent(backTo()),{method:'POST',body:{email,password:pass,data:{username:user}}})}
       catch(x){if(x.code==='user_already_exists'||x.code==='email_exists'||/already registered/i.test(x.message)){showAuth('check',CHECK_MSG);return}throw x}
-      if(d&&d.access_token)await loggedIn(d);
+      if(d&&d.access_token){await loggedIn(d);maybeWelcome(d)}
       else showAuth('check',CHECK_MSG);
     }else if(authMode==='forgot'){
       await api('/auth/v1/recover?redirect_to='+encodeURIComponent(backTo()),{method:'POST',body:{email}});
@@ -1951,6 +2002,174 @@ $('#authForm').addEventListener('submit',async e=>{
   }catch(ex){err.textContent=authError(ex)}
   finally{go.removeAttribute('aria-busy')}
 });
+/* ---------- Privacy Policy, Terms, Delete account (full-screen pages) ---------- */
+const DOC_DATE='December 12, 2026';
+const PH=t=>`<span class="ph">[${t}]</span>`; // a part to fill in
+const DOCS={
+privacy:{t:'Privacy Policy',h:()=>`
+<p>FORMA is a lifting tracker. This page explains what it keeps, why, and what you can do about it.</p>
+<h2>What FORMA stores</h2>
+<ul><li>Your email address and password (the password is stored only in scrambled form, never readable).</li>
+<li>Your username, and if you add them, your name and profile photo.</li>
+<li>Your workouts, splits and settings (like lb or kg).</li>
+<li>Your friends and friend requests, the people you block, and any reports you make.</li>
+<li>Your messages and the chats you're in.</li></ul>
+<h2>Why</h2>
+<p>Only to run the app: to sync your training across your devices, show your progress, and let you connect and chat with friends. Nothing else.</p>
+<h2>Where it's kept</h2>
+<p>Your account and data are stored with Supabase, a database service, on Amazon Web Services servers in the United States (Oregon). The app itself is served by GitHub Pages. A copy of your workouts and splits also stays on your phone so FORMA works offline.</p>
+<h2>Who can see what</h2>
+<ul><li><b>Only you</b> can see your email, workouts, notes, records and settings.</li>
+<li><b>Friends</b> you've accepted can see your username, name and photo, and only the splits you choose to share.</li>
+<li><b>People in a chat</b> with you can see the messages in that chat, and your username, name and photo.</li>
+<li>No one can browse a list of users. Blocked people can't message you.</li></ul>
+<h2>What we don't do</h2>
+<p>We don't sell your data, share it with advertisers, or show ads. There are no tracking or analytics tools in FORMA.</p>
+<h2>Your choices</h2>
+<ul><li><b>Download your data:</b> Profile → Delete account → Download my data first. You can also export workouts and splits any time in Settings.</li>
+<li><b>Delete your account:</b> Profile → Delete account. This permanently erases your account, workouts, splits, settings, friends, photo and messages. It can't be undone.</li></ul>
+<h2>Children</h2>
+<p>FORMA isn't meant for children under 13.</p>
+<h2>Changes</h2>
+<p>If this policy changes, the date at the top will change too.</p>
+<h2>Contact</h2>
+<p>Questions or requests: ${PH('CONTACT EMAIL')}.</p>`},
+terms:{t:'Terms of Use',h:()=>`
+<p>By using FORMA you agree to these terms.</p>
+<h2>Be respectful</h2>
+<p>Be kind in chats. No spam, harassment, threats, hate, or sharing anything you don't have the right to share. Use Block and Report if someone bothers you.</p>
+<h2>Accounts that break the rules</h2>
+<p>We may remove content or accounts that break these rules, at our discretion and without notice.</p>
+<h2>Your content</h2>
+<p>What you log and write stays yours. You let FORMA store and show it only as needed to run the app (for example, showing a shared split to your friends).</p>
+<h2>Not medical advice</h2>
+<p>FORMA is for tracking, not coaching. Nothing in it is medical advice. Talk to a doctor or qualified professional before starting or intensifying a training program, and stop if something hurts.</p>
+<h2>Provided as is</h2>
+<p>FORMA is provided "as is", without warranties of any kind. We work to keep it running and your data safe, but can't promise it will always be available or error-free. To the extent the law allows, we aren't liable for losses from using it.</p>
+<h2>Changes</h2>
+<p>We may update these terms. The date at the top shows the latest version; using FORMA after a change means you accept it.</p>
+<h2>Contact</h2>
+<p>${PH('CONTACT EMAIL')}. FORMA is run by ${PH('YOUR NAME')}.</p>`}
+};
+function openPage(id,inner,label,close='Done'){
+  closePage(true);const w=document.createElement('div');w.id='page';w.className='page';w.dataset.kind=id;w.setAttribute('role','dialog');w.setAttribute('aria-modal','true');w.setAttribute('aria-label',label);
+  w.innerHTML=`<div class="pghead"><button type="button" data-act="pgClose">${close}</button></div><div class="pgbody">${inner}</div>`;
+  document.body.appendChild(w);const h=w.querySelector('h1');if(h){h.tabIndex=-1;h.focus({preventScroll:true})}return w;
+}
+function closePage(quiet){const w=$('#page');if(w)w.remove()}
+function openDoc(k){const d=DOCS[k];if(d)openPage(k,`<h1>${d.t}</h1><p class="upd">Last updated ${DOC_DATE}</p>${d.h()}`,d.t)}
+document.addEventListener('click',e=>{const d=e.target.closest&&e.target.closest('[data-doc]');if(!d)return;e.preventDefault();openDoc(d.dataset.doc)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#page')){e.preventDefault();closePage()}});
+
+function openDelete(){
+  if(!auth)return;
+  const w=openPage('delete',`<h1>Delete account</h1>
+    <p class="dwarn">This permanently deletes your account, workouts, splits, messages, friends and photo. This can’t be undone.</p>
+    <button class="linkbtn" type="button" data-act="exportMe" style="padding-left:0">Download my data first</button>
+    <form class="delform" id="delForm" novalidate>
+      <input type="email" autocomplete="username" value="${esc(auth.user.email||'')}" hidden readonly>
+      <label class="fld">Type DELETE to confirm<input id="delWord" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="next" maxlength="12"></label>
+      <label class="fld">Password<input id="delPass" type="password" autocomplete="current-password" maxlength="72" enterkeyhint="done"></label>
+      <p class="delerr" id="delErr" role="alert"></p>
+      <button class="btn big delgo" id="delGo" type="submit" disabled>Delete account</button>
+    </form>`,'Delete account','Cancel');
+  const ok=()=>{$('#delGo').disabled=!($('#delWord').value.trim()==='DELETE'&&$('#delPass').value)};
+  w.addEventListener('input',ok);
+  $('#delForm').addEventListener('submit',e=>{e.preventDefault();doDelete()});
+}
+async function doDelete(){
+  const go=$('#delGo'),err=$('#delErr');if(!go||go.disabled||go.getAttribute('aria-busy'))return;
+  const word=$('#delWord').value.trim(),pass=$('#delPass').value;if(word!=='DELETE'||!pass)return;
+  err.textContent='';go.setAttribute('aria-busy','true');go.disabled=true;go.textContent='Deleting…';
+  try{
+    await rest('/functions/v1/delete-account',{method:'POST',body:{confirm:'DELETE',password:pass}});
+  }catch(e){
+    go.removeAttribute('aria-busy');go.textContent='Delete account';go.disabled=false;
+    err.textContent=isNet(e)?'You’re offline. Connect to delete your account.':e.status===403?'Password is incorrect.':e.status===429?'Too many tries. Wait a few minutes.':'Couldn’t delete your account. Try again.';
+    return;
+  }
+  // Gone on the server: tidy up this phone completely.
+  try{if(pushCfg&&pushCfg.on){await pushApi('unregister',{}).catch(()=>{});const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();if(sub)await sub.unsubscribe()}}catch(e){}
+  clearLocalData();
+  try{Object.keys(localStorage).filter(k=>k.startsWith('lt-')&&k!=='lt-dev-supa').forEach(k=>localStorage.removeItem(k))}catch(e){}
+  try{sessionStorage.clear()}catch(e){}
+  auth=null;sync=null;pushCfg=null;closePage();closeDone(true);if($('#prsheet'))closeMe();
+  setSyncState('');render();showAuth('login');$('#authSub').textContent='Your account has been deleted.';
+}
+// Everything from my account as one JSON file.
+async function exportMe(b){
+  if(!auth)return;if(b){if(b.getAttribute('aria-busy'))return;b.setAttribute('aria-busy','true')}
+  const p=prof||{},out={app:'forma',kind:'account export',exported:new Date().toISOString(),
+    account:{email:auth.user.email||'',username:p.username||auth.username||'',name:p.display_name||null,invite_code:p.invite_code||null,photo:p.avatar_url?'yes':'no'},
+    settings:{units,theme:LS.get('lt-theme','auto')},workouts:LS.get('lt-workouts',[]),splits:LS.get('lt-routines',[]),
+    friends:fr.list.map(f=>({username:f.p.username,name:f.p.display_name||null,status:f.status,requested_by:f.incoming?'them':'you'}))};
+  try{
+    const [bl,ch,ms]=await Promise.all([rest('/rest/v1/blocks?select=blocked,created_at'),rest('/rest/v1/rpc/my_chats',{method:'POST',body:{}}),
+      rest('/rest/v1/messages?select=id,conversation_id,body,created_at,edited_at,deleted&sender_id=eq.'+encodeURIComponent(auth.user.id))]);
+    const names=new Map();for(const c of Array.isArray(ch)?ch:[])for(const x of c.people||[])names.set(x.id,x.username);
+    out.blocked=(bl||[]).map(x=>({username:names.get(x.blocked)||(fr.list.find(f=>f.p.id===x.blocked)||{p:{}}).p.username||'(not in your chats)',since:x.created_at}));
+    out.chats=(Array.isArray(ch)?ch:[]).map(c=>({id:c.id,group:!!c.group,name:c.name||null,people:(c.people||[]).map(x=>x.username)}));
+    out.messages_sent=(ms||[]).map(m=>({chat:m.conversation_id,text:m.deleted?null:m.body,sent:m.created_at,edited:m.edited_at||null,deleted:!!m.deleted}));
+  }catch(e){out.note='Blocks, chats and messages couldn’t be included because the server couldn’t be reached.'}
+  const url=URL.createObjectURL(new Blob([JSON.stringify(out,null,2)],{type:'application/json'}));
+  const a=document.createElement('a');a.href=url;a.download='forma-account-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),2000);if(b)b.removeAttribute('aria-busy');toast(out.note?'Downloaded. Chats weren’t included (offline).':'Data downloaded.');
+}
+
+/* ---------- first-time welcome ---------- */
+let wPos=0,wDrag=null;
+const welcomedList=()=>LS.get('lt-welcomed',[])||[];
+function maybeWelcome(d){
+  if(!auth)return false;const meta=(d&&d.user&&d.user.user_metadata)||{};
+  if(meta.welcomed||welcomedList().includes(auth.user.id)||$('#welcome'))return false;
+  showWelcome();return true;
+}
+function showWelcome(){
+  wPos=0;const desc=k=>k==='Blank split'?'Start from scratch':Object.keys(TPL[k]).join(' · ');
+  const w=document.createElement('div');w.id='welcome';w.className='page wel';w.setAttribute('role','dialog');w.setAttribute('aria-modal','true');w.setAttribute('aria-label','Welcome to FORMA');
+  w.innerHTML=`<div class="wview"><div class="wtrack" id="wTrack">
+    <section class="wslide" aria-label="1 of 3"><p class="wwm">FORMA</p><p class="wline">Track every lift. See every gain.</p></section>
+    <section class="wslide" aria-label="2 of 3"><h1>Choose your units</h1><p class="wsub">You can change this any time in Settings.</p>
+      <div class="seg wseg" role="group" aria-label="Units"><button data-act="setU" data-u="lb" aria-pressed="${units==='lb'}">lb</button><button data-act="setU" data-u="kg" aria-pressed="${units==='kg'}">kg</button></div></section>
+    <section class="wslide" aria-label="3 of 3"><h1>Make your first split</h1>
+      <div class="wtpl">${Object.keys(TPL).map(k=>`<button class="wrow" data-act="wTpl" data-t="${esc(k)}"><span><b>${esc(k==='Blank split'?'Blank':k==='Full Body A / B'?'Full Body':k)}</b><small>${esc(desc(k))}</small></span>${CHEV}</button>`).join('')}</div>
+      <button class="linkbtn wskip3" data-act="wDone">Skip for now</button></section>
+  </div></div>
+  <div class="dots wdots" id="wDots">${[0,1,2].map(i=>`<button class="dot" data-act="wGo" data-p="${i}" aria-label="Page ${i+1} of 3"><i></i></button>`).join('')}</div>
+  <div class="wbtns" id="wBtns"><button class="btn ghost" data-act="wDone">Skip</button><button class="btn main" data-act="wNext">Next${HSW}</button></div>`;
+  document.body.appendChild(w);document.documentElement.classList.add('indone');
+  document.querySelectorAll('body>header,body>main,body>nav,#mini').forEach(x=>x.inert=true);
+  welcomeGo(0,true);requestAnimationFrame(()=>placeThumb(w.querySelector('.wseg')));
+  const view=w.querySelector('.wview'),tr=$('#wTrack');
+  view.addEventListener('pointerdown',e=>{if(e.button>0||e.target.closest('.seg'))return;wDrag={id:e.pointerId,x:e.clientX,y:e.clientY,on:false}});
+  view.addEventListener('pointermove',e=>{const d=wDrag;if(!d||e.pointerId!==d.id)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;
+    if(!d.on){if(Math.abs(dx)<10||Math.abs(dx)<Math.abs(dy)*1.3){if(Math.abs(dy)>10)wDrag=null;return}d.on=true;tr.classList.add('drag');try{view.setPointerCapture(d.id)}catch(err){}}
+    const edge=(wPos===0&&dx>0)||(wPos===2&&dx<0);tr.style.transform=`translateX(calc(${-wPos*100}% + ${edge?dx*.3:dx}px))`});
+  const end=e=>{const d=wDrag;if(!d||e.pointerId!==d.id)return;wDrag=null;if(!d.on)return;tr.classList.remove('drag');
+    const dx=e.clientX-d.x;if(e.type==='pointerup'&&Math.abs(dx)>60){const p=wPos+(dx<0?1:-1);if(p>=0&&p<=2){haptic();welcomeGo(p);return}}welcomeGo(wPos,true)};
+  view.addEventListener('pointerup',end);view.addEventListener('pointercancel',end);
+}
+function welcomeGo(p,quiet){
+  const w=$('#welcome');if(!w)return;p=Math.max(0,Math.min(2,p));if(!quiet&&p!==wPos)haptic();wPos=p;
+  $('#wTrack').style.transform=`translateX(${-p*100}%)`;
+  w.querySelectorAll('.wslide').forEach((s,i)=>{s.inert=i!==p;s.setAttribute('aria-hidden',String(i!==p))});
+  w.querySelectorAll('#wDots .dot').forEach((d,i)=>{if(i===p)d.setAttribute('aria-current','step');else d.removeAttribute('aria-current')});
+  $('#wBtns').hidden=p===2;
+}
+async function welcomeTpl(k){
+  if(!TPL[k])return;haptic();
+  if(k==='Blank split'){finishWelcome();editing=fromTpl(k);saveEdit();renderLog();window.scrollTo(0,0);return}
+  const r=fromTpl(k);finishWelcome();
+  try{await store.saveR(r);toast('Split saved.')}catch(e){toast('Couldn’t save the split. Try again.')}
+}
+function finishWelcome(){
+  const w=$('#welcome');if(!w)return;w.remove();document.documentElement.classList.remove('indone');
+  document.querySelectorAll('body>header,body>main,body>nav,#mini').forEach(x=>x.inert=false);
+  if(auth){const l=welcomedList();if(!l.includes(auth.user.id)){l.push(auth.user.id);LS.set('lt-welcomed',l)}
+    rest('/auth/v1/user',{method:'PUT',body:{data:{welcomed:true}}}).catch(()=>{})}
+  if(location.hash!=='#log')location.hash='log';else render();window.scrollTo(0,0);
+}
+
 /* ---------- profile button, profile sheet, friends ---------- */
 let prof=LS.get('lt-profile',null);      // {username,display_name,avatar_url,invite_code}
 let myPhoto=LS.get('lt-avatar',null);    // {url,data}: my photo, kept for offline
@@ -2054,7 +2273,10 @@ function renderPr(){
       <button class="settings kv prlink" data-act="meFriends"><span class="lab" style="flex:1">Friends</span>${inc?`<i class="badge inl" aria-label="${inc} new">${inc}</i>`:''}<span class="val">${n}</span>${CHEV}</button>
       <div class="settings kv"><span class="lab" style="flex:1">Email</span><span class="val">${esc(auth.user.email||'')}</span></div>
       <div class="settings kv"><span class="lab" style="flex:1">Sync</span><span class="val" id="syncStat" aria-live="polite"></span></div>
+      <button class="settings kv prlink" data-doc="privacy"><span class="lab" style="flex:1">Privacy Policy</span>${CHEV}</button>
+      <button class="settings kv prlink" data-doc="terms"><span class="lab" style="flex:1">Terms of Use</span>${CHEV}</button>
       <div class="settings"><button class="btn danger" data-act="logout" style="padding-left:0">Log out</button></div>
+      <div class="settings"><button class="btn danger" data-act="delOpen" style="padding-left:0">Delete account</button></div>
     </div>`;
   setSyncState(syncState||(navigator.onLine?(Object.keys(sync&&sync.dirty||{}).length?'syncing':'ok'):'offline'));
   if(nameEdit){const i=$('#nameIn');i.focus();i.select()}
@@ -2223,7 +2445,7 @@ const normMsg=r=>({id:String(r.id),s:r.sender_id,b:String(r.body||''),t:tParse(r
 function mergeMsgs(a,b){const m=new Map();for(const x of a)m.set(x.id,x);for(const x of b)m.set(x.id,x);return [...m.values()].sort((x,y)=>x.t-y.t||(x.id<y.id?-1:1))}
 const meId=()=>auth&&auth.user.id;
 const others=c=>c.people.filter(p=>p.id!==meId());
-const chatName=c=>c.g?c.name:(others(c)[0]?showName(others(c)[0]):'Chat');
+const chatName=c=>c.g?c.name:(others(c)[0]?showName(others(c)[0]):'Deleted user');
 const chatById=id=>chats.list.find(c=>c.id===id);
 const visibleChats=()=>chats.list.filter(c=>c.g||c.last||outbox.some(o=>o.c===c.id));  // empty one-on-one chats stay out of the list
 const unreadCount=()=>visibleChats().filter(c=>c.unread&&!c.muted).length;
@@ -2392,7 +2614,8 @@ function renderChatHead(){
 function renderChatFoot(){
   const c=cv&&chatById(cv.id),note=$('#chNote'),bar=$('#chBar');if(!note||!bar)return;
   let msg='';const o=c&&!c.g?others(c)[0]:null;
-  if(o&&blocked.has(o.id))msg=`You blocked @${esc(o.username)}.<button class="btn" data-act="cUnblock" data-uid="${esc(o.id)}">Unblock</button>`;
+  if(c&&!c.g&&!o)msg='This account was deleted.';
+  else if(o&&blocked.has(o.id))msg=`You blocked @${esc(o.username)}.<button class="btn" data-act="cUnblock" data-uid="${esc(o.id)}">Unblock</button>`;
   else if(o&&fr.at&&!isFriend(o.id))msg='You can only message friends. Add @'+esc(o.username)+' as a friend to chat again.';
   note.innerHTML=msg;note.hidden=!msg;bar.hidden=!!msg;
 }
@@ -2408,7 +2631,7 @@ function renderChatMsgs(stick){
     const p=all[i-1],n=all[i+1],mine=m.s===me,gap=!p||m.t-p.t>=15*60000;
     if(gap)h+=`<p class="chtime">${esc(sepTime(m.t))}</p>`;
     const start=gap||p.s!==m.s,end=!n||n.s!==m.s||n.t-m.t>=15*60000;
-    if(c&&c.g&&!mine&&start){const who=c.people.find(x=>x.id===m.s)||{username:'Former member'};h+=`<p class="chfrom">${personAv(who,'xs')}<span>${esc(showName(who))}</span></p>`}
+    if(c&&c.g&&!mine&&start){const who=c.people.find(x=>x.id===m.s)||{username:m.s==null?'Deleted user':'Former member'};h+=`<p class="chfrom">${personAv(who,'xs')}<span>${esc(showName(who))}</span></p>`}
     const lbl=`${mine?'You':esc(c&&c.people.find(x=>x.id===m.s)?showName(c.people.find(x=>x.id===m.s)):'Them')}, ${esc(clock(m.t))}`;
     h+=`<div class="brow ${mine?'mine':'theirs'}${start?' s':''}${end?' e':''}">`+(m.d?`<div class="bub del" data-lp="msg" data-id="${esc(m.id)}" tabindex="0" aria-label="${lbl}: message deleted">Message deleted</div>`
       :`<div class="bub${m.ob?' out':''}" data-lp="msg" data-id="${esc(m.id)}" tabindex="0" aria-label="${lbl}">${linkify(m.b)}</div>`)+'</div>';
@@ -2770,7 +2993,7 @@ if(ACCOUNTS&&/(^|[#&])(access_token|error_description)=/.test(location.hash)){
 if(ACCOUNTS){
   if(pendingLink&&pendingLink.d){
     const {type,d}=pendingLink;
-    loggedIn(d).then(()=>{if(type==='recovery')showAuth('reset');else if(type==='signup')toast('Email confirmed. Welcome to FORMA.')})
+    loggedIn(d).then(()=>{if(type==='recovery')showAuth('reset');else if(type==='signup'&&!maybeWelcome(d))toast('Email confirmed. Welcome to FORMA.')})
       .catch(e=>showAuth('login',isNet(e)?'You’re offline. Connect to the internet and try again.':'That link didn’t work. Log in or ask for a new one.'));
   }else if(!auth)showAuth('login',pendingLink&&pendingLink.error);
   else{if(!sync){sync={uid:auth.user.id,last:'',first:true,dirty:{},mod:{}};saveSync()}setTimeout(runSync,300);loadProfile();setTimeout(chatsStart,350)}

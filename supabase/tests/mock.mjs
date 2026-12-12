@@ -101,6 +101,24 @@ const server = http.createServer(async (req, res) => {
     if (p === '/debug/down') { down = +url.searchParams.get('v') || 0; return send(res, 200, { down }); }
     if (p === '/debug/slow') { slow = +url.searchParams.get('ms') || 0; return send(res, 200, { slow }); }
     if (p === '/debug/sessions') { const c = {}; for (const v of toks.values()) c[v.uid] = (c[v.uid] || 0) + 1; return send(res, 200, c); }
+    // Everything still linked to an account id, table by table (for the delete-account test).
+    if (p === '/debug/leftover') {
+      const id = url.searchParams.get('uid'), q = async (sql) => +(await db.query(sql, [id])).rows[0].n;
+      return send(res, 200, {
+        auth_users: await q('select count(*) n from auth.users where id=$1'),
+        profiles: await q('select count(*) n from public.profiles where id=$1'),
+        workouts: await q('select count(*) n from public.workouts where user_id=$1'),
+        splits: await q('select count(*) n from public.splits where user_id=$1'),
+        settings: await q('select count(*) n from public.settings where user_id=$1'),
+        friendships: await q('select count(*) n from public.friendships where requester=$1 or addressee=$1'),
+        conversation_members: await q('select count(*) n from public.conversation_members where user_id=$1'),
+        conversations_created_or_keyed: await q(`select count(*) n from public.conversations where created_by=$1 or dm_key like '%'||$1::text||'%'`),
+        messages_sent: await q('select count(*) n from public.messages where sender_id=$1'),
+        blocks: await q('select count(*) n from public.blocks where blocker=$1 or blocked=$1'),
+        reports: await q('select count(*) n from public.reports where reporter=$1 or reported=$1'),
+        photos: await q(`select count(*) n from storage.objects where bucket_id='avatars' and name like $1::text||'/%'`),
+      });
+    }
     if (p === '/debug/confirm') { const r = (await db.query('select id from auth.users where email=$1', [url.searchParams.get('email')])).rows[0]; if (r) confirmed.add(r.id); return send(res, 200, { ok: !!r }); }
     if (p === '/debug/realtime') { rtOff = url.searchParams.get('v') === '0'; if (rtOff) for (const ws of sockets) ws.sock.destroy(); return send(res, 200, { realtime: !rtOff, sockets: sockets.size }); }
     if (p === '/debug/expire') { for (const v of toks.values()) v.exp = 0; return send(res, 200, {}); }
@@ -135,7 +153,9 @@ const server = http.createServer(async (req, res) => {
       const id = refresh.get(body.refresh_token); if (!id) return send(res, 400, { error_code: 'refresh_token_not_found', msg: 'Invalid Refresh Token' });
       refresh.delete(body.refresh_token); return send(res, 200, session(await userRow(id)));
     }
-    if (p === '/auth/v1/user') { if (!uid) return send(res, 401, { msg: 'bad jwt' }); if (req.method === 'PUT') { if ((body.password || '').length < MIN_PW) return send(res, 422, { error_code: 'weak_password', msg: 'Password too short' }); const u = await userRow(uid); pw.set(u.email, body.password); } return send(res, 200, await userRow(uid)); }
+    if (p === '/auth/v1/user') { if (!uid) return send(res, 401, { msg: 'bad jwt' }); if (req.method === 'PUT') {
+      if (body.data && typeof body.data === 'object') await serial(() => db.query(`update auth.users set raw_user_meta_data = coalesce(raw_user_meta_data,'{}'::jsonb) || $2::jsonb where id=$1`, [uid, JSON.stringify(body.data)]));
+      if ('password' in body) { if ((body.password || '').length < MIN_PW) return send(res, 422, { error_code: 'weak_password', msg: 'Password too short' }); const u = await userRow(uid); pw.set(u.email, body.password); } } return send(res, 200, await userRow(uid)); }
     if (p === '/auth/v1/logout') {
       if (url.searchParams.get('scope') === 'others') {  // sign out every other session of this account
         if (!uid) return send(res, 401, { msg: 'bad jwt' });
@@ -146,6 +166,22 @@ const server = http.createServer(async (req, res) => {
       toks.delete(bearer); return send(res, 204);
     }
     if (p === '/auth/v1/recover') return send(res, 200, {});
+    // Stand-in for the delete-account Edge Function (same checks and steps).
+    if (p === '/functions/v1/delete-account' && req.method === 'POST') {
+      if (!uid) return send(res, 401, { error: 'not_signed_in' });
+      if (body.confirm !== 'DELETE') return send(res, 400, { error: 'type_delete' });
+      const u = await userRow(uid);
+      if (!body.password || pw.get(u.email) !== body.password) return send(res, 403, { error: 'wrong_password' });
+      await serial(async () => {
+        await db.query(`delete from storage.objects where bucket_id='avatars' and name like $1`, [uid + '/%']);
+        await db.query('select public.delete_account_data($1)', [uid]);
+        await db.query('delete from auth.users where id=$1', [uid]);
+      });
+      pw.delete(u.email); confirmed.delete(uid);
+      for (const [k, v] of toks) if (v.uid === uid) toks.delete(k);
+      for (const [k, v] of refresh) if (v === uid) refresh.delete(k);
+      return send(res, 200, { ok: true });
+    }
     if (bearer && !uid && p.startsWith('/rest/')) return send(res, 401, { code: 'PGRST301', message: 'JWT expired' });
     const rpc = p.match(/^\/rest\/v1\/rpc\/(\w+)$/);
     if (rpc) {

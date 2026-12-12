@@ -423,6 +423,199 @@ await test('Polish', 'No exclamation points anywhere in the app’s words', asyn
   const hits = (src.match(/[A-Za-z.)’]![\s'"`<]/g) || []);
   return { pass: hits.length === 0, detail: hits.slice(0, 5).join(' ') || 'none' };
 });
+// ---------------- welcome, policies, delete account ----------------
+const J = { 'Content-Type': 'application/json' };
+const mreq = async (p, tok, body, method = body === undefined ? 'GET' : 'POST', prefer) => {
+  const r = await fetch(MOCK + p, { method, headers: Object.assign({ Authorization: 'Bearer ' + tok }, body !== undefined ? J : {}, prefer ? { Prefer: prefer } : {}), body: body === undefined ? undefined : typeof body === 'string' || body instanceof Buffer ? body : JSON.stringify(body) });
+  const t = await r.text(); let d = null; try { d = t ? JSON.parse(t) : null; } catch {} if (!r.ok) throw new Error(p + ' ' + r.status + ' ' + t.slice(0, 120)); return d;
+};
+let nAcc = 0;
+const newAcc = async tag => { const s = Date.now().toString(36) + (nAcc++); const email = `${tag}-${s}@forma.test`, username = (tag.slice(0, 6) + s).slice(0, 20); const x = await signup(email, username); return { email, username, id: x.user.id, s: x }; };
+const freshTok = async a => (await (await fetch(MOCK + '/auth/v1/token?grant_type=password', { method: 'POST', headers: J, body: JSON.stringify({ email: a.email, password: PW }) })).json());
+// Open the app the way the "confirm your email" link does.
+async function viaLink(a, type = 'signup') {
+  await fetch(MOCK + '/debug/offline?v=0');
+  await send('Page.navigate', { url: APP + '?t=' + Date.now() }); await sleep(400);
+  await ev(`localStorage.clear();sessionStorage.clear();localStorage.setItem('lt-dev-supa',${JSON.stringify(MOCK)});return 1`);
+  const t = await freshTok(a);
+  await send('Page.navigate', { url: `${APP}?t=${Date.now()}#access_token=${t.access_token}&refresh_token=${t.refresh_token}&expires_in=3600&expires_at=${t.expires_at}&type=${type}` });
+  await sleep(1800);
+  await ev(`window.__ticks=[];navigator.vibrate=ms=>{window.__ticks.push(ms);return true};return 1`);
+}
+const wstate = () => ev(`const w=document.getElementById('welcome');if(!w)return {open:false,hash:location.hash};
+  const cur=[...w.querySelectorAll('#wDots .dot')].findIndex(d=>d.hasAttribute('aria-current'));
+  return {open:true,cur,btns:!wBtns.hidden,line:w.querySelector('.wline').textContent,wm:w.querySelector('.wwm').textContent,ticks:window.__ticks.length,
+    h:[...w.querySelectorAll('.wslide')].map(s=>(s.querySelector('h1')||{}).textContent||''),rows:[...w.querySelectorAll('.wrow b')].map(b=>b.textContent),
+    dotsMatch:getComputedStyle(w.querySelector('#wDots .dot i')).width}`);
+const click = sel => ev(`const e=document.querySelector(${JSON.stringify(sel)});if(!e)throw new Error('no '+${JSON.stringify(sel)});e.click();await new Promise(r=>setTimeout(r,450));return 1`);
+
+await test('Welcome', 'A new account sees the welcome right after confirming: wordmark, one line, dots, Next and Skip', async () => {
+  const a = await newAcc('wel'); await viaLink(a);
+  const s = await wstate();
+  const bg = await ev(`return getComputedStyle(document.getElementById('welcome')).backgroundColor`);
+  await shot('welcome-1-light');
+  return { pass: s.open && s.cur === 0 && s.btns && s.wm === 'FORMA' && s.line === 'Track every lift. See every gain.' && s.h[1] === 'Choose your units' && s.h[2] === 'Make your first split' && bg === 'rgb(255, 255, 255)', detail: JSON.stringify(s) + bg };
+});
+await test('Welcome', 'Next ticks and moves on; lb / kg works on page 2; page 3 lists the four templates', async () => {
+  await click('#wBtns [data-act=wNext]'); const s2 = await wstate(); await shot('welcome-2-light');
+  await click('#welcome .seg [data-u=kg]'); const u = await ev(`return [localStorage.getItem('lt-units'),document.querySelector('#welcome .seg [data-u=kg]').getAttribute('aria-pressed')].join()`);
+  await click('#wBtns [data-act=wNext]'); const s3 = await wstate(); await shot('welcome-3-light');
+  return { pass: s2.cur === 1 && s2.ticks >= 1 && u === '"kg",true' && s3.cur === 2 && !s3.btns && s3.rows.join('|') === 'Push / Pull / Legs|Upper / Lower|Full Body|Blank' && s3.ticks >= 2, detail: JSON.stringify({ s2, u, s3 }) };
+});
+await test('Welcome', 'Picking Push / Pull / Legs saves it as a split and lands on the Workout tab, ready to start', async () => {
+  await click('#welcome .wrow[data-t="Push / Pull / Legs"]'); await sleep(1500);
+  const r = await ev(`return {open:!!document.getElementById('welcome'),hash:location.hash,splits:JSON.parse(localStorage.getItem('lt-routines')||'[]').map(x=>x.name),
+    start:!!document.querySelector('#v-log [data-act=startDay],#v-log [data-act=start],#v-log .daypick,#v-log button'),inert:document.querySelector('main').inert,log:document.getElementById('v-log').textContent.slice(0,140)}`);
+  await shot('welcome-done-light');
+  return { pass: !r.open && r.hash === '#log' && r.splits.includes('Push / Pull / Legs') && !r.inert && /Push/.test(r.log), detail: JSON.stringify(r) };
+});
+await test('Welcome', 'Shown once per account, even after clearing the phone or on another phone', async () => {
+  const s = await (async () => { const acc = await newAcc('once'); await viaLink(acc); await click('#wBtns [data-act=wDone]'); await sleep(600); await viaLink(acc); return wstate(); })();
+  return { pass: !s.open, detail: JSON.stringify(s) };
+});
+await test('Welcome', 'Skip on page 1 goes straight to the Workout tab with no split made', async () => {
+  const a = await newAcc('skip1'); await viaLink(a); await click('#wBtns [data-act=wDone]');
+  const r = await ev(`return {open:!!document.getElementById('welcome'),hash:location.hash,splits:JSON.parse(localStorage.getItem('lt-routines')||'[]').length}`);
+  return { pass: !r.open && r.hash === '#log' && r.splits === 0, detail: JSON.stringify(r) };
+});
+await test('Welcome', 'Skip on page 2 keeps the chosen units; “Skip for now” on page 3 makes no split', async () => {
+  const a = await newAcc('skip2'); await viaLink(a); await click('#wBtns [data-act=wNext]'); await click('#welcome .seg [data-u=kg]'); await click('#wBtns [data-act=wDone]');
+  const r1 = await ev(`return {open:!!document.getElementById('welcome'),units:localStorage.getItem('lt-units')}`);
+  const b = await newAcc('skip3'); await viaLink(b); await click('#wBtns [data-act=wNext]'); await click('#wBtns [data-act=wNext]'); await click('#welcome .wskip3');
+  const r2 = await ev(`return {open:!!document.getElementById('welcome'),hash:location.hash,splits:JSON.parse(localStorage.getItem('lt-routines')||'[]').length}`);
+  return { pass: !r1.open && r1.units === '"kg"' && !r2.open && r2.hash === '#log' && r2.splits === 0, detail: JSON.stringify({ r1, r2 }) };
+});
+await test('Welcome', 'Swiping left and right moves between pages; Blank opens the split editor', async () => {
+  const a = await newAcc('swipe'); await viaLink(a);
+  const sw = (x0, x1) => ev(`const v=document.querySelector('#welcome .wview');const o={pointerId:7,bubbles:true,clientY:400,button:0,pointerType:'touch'};
+    v.dispatchEvent(new PointerEvent('pointerdown',{...o,clientX:${x0}}));for(let i=1;i<=6;i++)v.dispatchEvent(new PointerEvent('pointermove',{...o,clientX:${x0}+(${x1}-${x0})*i/6}));
+    v.dispatchEvent(new PointerEvent('pointerup',{...o,clientX:${x1}}));await new Promise(r=>setTimeout(r,500));return 1`);
+  await sw(320, 80); const p1 = (await wstate()).cur; await sw(320, 80); const p2 = (await wstate()).cur; await sw(80, 320); const p3 = (await wstate()).cur;
+  await sw(320, 80); await click('#welcome .wrow[data-t="Blank split"]');
+  const r = await ev(`return {open:!!document.getElementById('welcome'),editor:!!document.querySelector('#v-log [data-act=saveR]')}`);
+  return { pass: p1 === 1 && p2 === 2 && p3 === 1 && !r.open && r.editor, detail: JSON.stringify({ p1, p2, p3, r }) };
+});
+await test('Welcome', 'Dark mode: true black, white text, same dots', async () => {
+  const a = await newAcc('dark'); await scheme('dark'); await viaLink(a);
+  const r = await ev(`const w=document.getElementById('welcome');return {bg:getComputedStyle(w).backgroundColor,ink:getComputedStyle(w.querySelector('.wwm')).color,dot:getComputedStyle(w.querySelector('#wDots .dot[aria-current] i')).width}`);
+  await shot('welcome-1-dark'); await click('#wBtns [data-act=wNext]'); await shot('welcome-2-dark'); await click('#wBtns [data-act=wNext]'); await shot('welcome-3-dark');
+  await scheme('light');
+  return { pass: r.bg === 'rgb(0, 0, 0)' && r.ink === 'rgb(241, 241, 239)' && r.dot === '20px', detail: JSON.stringify(r) };
+});
+
+const docCheck = async () => ev(`await new Promise(r=>setTimeout(r,400));const p=document.getElementById('page');if(!p)return null;
+  return {kind:p.dataset.kind,h1:p.querySelector('h1').textContent,upd:p.querySelector('.upd').textContent,ph:[...p.querySelectorAll('.ph')].map(x=>x.textContent),
+    font:getComputedStyle(p.querySelector('h1')).fontFamily.split(',')[0],body:getComputedStyle(p.querySelector('.pgbody p:not(.upd)')).fontSize,text:p.querySelector('.pgbody').textContent}`);
+await test('Policies', 'Sign-up screen shows “By creating an account you agree to the Terms and Privacy Policy” (sign-up only)', async () => {
+  await boot({}, { auth: false });
+  const r = await ev(`const a=authLegal.hidden;authSwitch.click();await new Promise(r=>setTimeout(r,150));return {login:a,signup:authLegal.hidden,text:authLegal.textContent}`);
+  await shot('signup-legal-light');
+  return { pass: r.login === true && r.signup === false && r.text === 'By creating an account you agree to the Terms and Privacy Policy.', detail: JSON.stringify(r) };
+});
+await test('Policies', 'The Terms and Privacy Policy links open each page with a large title and Last updated date', async () => {
+  await ev(`authLegal.querySelector('[data-doc=terms]').click();return 1`); const t = await docCheck(); await shot('terms-light');
+  await ev(`document.querySelector('#page [data-act=pgClose]').click();return 1`); await sleep(200);
+  const closed = await ev(`return !document.getElementById('page')&&!auth.hidden`);
+  await ev(`authLegal.querySelector('[data-doc=privacy]').click();return 1`); const p = await docCheck(); await shot('privacy-light');
+  await scheme('dark'); await sleep(200); await shot('privacy-dark'); await scheme('light');
+  await ev(`document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));return 1`); const esc = await ev(`return !document.getElementById('page')`);
+  const ok = t && p && t.h1 === 'Terms of Use' && p.h1 === 'Privacy Policy' && /^Last updated /.test(t.upd) && /^Last updated /.test(p.upd) && t.font === 'Poppins' && t.body === '16px';
+  const covers = p && ['Supabase', 'GitHub Pages', 'don\'t sell', 'Download your data', 'Delete your account', 'Only you', 'Friends'].every(w => p.text.includes(w));
+  const terms = t && ['respectful', 'spam', 'remove content or accounts', 'as is', 'medical advice', 'professional'].every(w => t.text.includes(w));
+  return { pass: ok && covers && terms && closed && esc && p.ph.includes('[CONTACT EMAIL]') && t.ph.includes('[YOUR NAME]'), detail: JSON.stringify({ t: t && { ...t, text: '' }, p: p && { ...p, text: '' }, covers, terms, closed, esc }) };
+});
+await test('Policies', 'Profile sheet lists Privacy Policy and Terms of Use; Delete account is red, last, under Log out', async () => {
+  await boot();
+  await ev(`document.getElementById('meBtn').click();await new Promise(r=>setTimeout(r,700));return 1`);
+  const r = await ev(`const rows=[...document.querySelectorAll('#prBody .prrows > *')].map(x=>x.textContent.trim());const d=document.querySelector('#prBody [data-act=delOpen]');
+    return {rows,red:getComputedStyle(d).color,last:rows[rows.length-1],prev:rows[rows.length-2]}`);
+  await ev(`document.querySelector('#prBody .prrows').scrollIntoView({block:'end'});return 1`); await shot('profile-rows-light');
+  await ev(`document.querySelector('#prBody [data-doc=privacy]').click();return 1`); const p = await docCheck();
+  await ev(`document.querySelector('#page [data-act=pgClose]').click();return 1`);
+  return { pass: r.rows.includes('Privacy Policy') && r.rows.includes('Terms of Use') && r.last === 'Delete account' && r.prev === 'Log out' && r.red === 'rgb(229, 72, 77)' && p && p.h1 === 'Privacy Policy', detail: JSON.stringify(r) };
+});
+
+// Delete account, end to end, with data in every table.
+let D, B, C;
+await test('Delete account', 'Test account has rows in every table before deleting', async () => {
+  D = await newAcc('del'); B = await newAcc('bud'); C = await newAcc('cat');
+  const d = D.s.access_token, b = B.s.access_token, c = C.s.access_token, now = new Date().toISOString();
+  await mreq('/rest/v1/workouts', d, [{ user_id: D.id, id: 'wd1', data: { id: 'wd1', date: '2026-12-11', ex: [{ name: 'Squat', sets: [{ w: 225, r: 5, done: true }] }] }, deleted: false, updated_at: now }]);
+  await mreq('/rest/v1/splits', d, [{ user_id: D.id, id: 'sd1', data: { id: 'sd1', name: 'Mine', days: [] }, deleted: false, updated_at: now }]);
+  await mreq('/rest/v1/settings', d, [{ user_id: D.id, id: 'main', data: { units: 'kg' }, deleted: false, updated_at: now }]);
+  await fetch(MOCK + `/storage/v1/object/avatars/${D.id}/avatar.jpg`, { method: 'POST', headers: { Authorization: 'Bearer ' + d, 'Content-Type': 'image/jpeg' }, body: Buffer.from([255, 216, 255, 224, 0, 16]) });
+  await mreq('/rest/v1/rpc/send_friend_request', d, { q: B.username }); await mreq('/rest/v1/rpc/send_friend_request', b, { q: D.username });
+  await mreq('/rest/v1/rpc/send_friend_request', d, { q: C.username }); await mreq('/rest/v1/rpc/send_friend_request', c, { q: D.username });
+  const dm = await mreq('/rest/v1/rpc/start_chat', d, { friend: B.id });
+  await mreq('/rest/v1/messages', d, { conversation_id: dm, body: 'Leg day tomorrow?' }); await mreq('/rest/v1/messages', b, { conversation_id: dm, body: 'Yes, 7am.' });
+  const grp = await mreq('/rest/v1/rpc/create_group', d, { name: 'Lifters', people: [B.id, C.id] });
+  await mreq('/rest/v1/messages', d, { conversation_id: grp, body: 'Welcome in.' });
+  await mreq('/rest/v1/blocks', d, { blocked: C.id }); await mreq('/rest/v1/reports', d, { reported: C.id, reason: 'spam' });
+  await mreq('/rest/v1/blocks', c, { blocked: D.id }); await mreq('/rest/v1/reports', c, { reported: D.id, reason: 'other' });
+  D.dm = dm; D.grp = grp;
+  const left = await (await fetch(MOCK + '/debug/leftover?uid=' + D.id)).json();
+  const zero = Object.entries(left).filter(([, n]) => !n).map(([k]) => k);
+  return { pass: zero.length === 0, detail: JSON.stringify(left) };
+});
+await test('Delete account', 'Warning screen: exact words, download link, and the red button stays off until DELETE and a password are entered', async () => {
+  await send('Page.navigate', { url: APP + '?t=' + Date.now() }); await sleep(300);
+  const t = await freshTok(D);
+  await ev(`localStorage.clear();localStorage.setItem('lt-dev-supa',${JSON.stringify(MOCK)});localStorage.setItem('lt-auth',${JSON.stringify(JSON.stringify({ access_token: t.access_token, refresh_token: t.refresh_token, expires_at: t.expires_at, user: { id: D.id, email: D.email }, username: D.username }))});
+    localStorage.setItem('lt-sync',${JSON.stringify(JSON.stringify({ uid: D.id, last: '', first: true, dirty: {}, mod: {} }))});localStorage.setItem('lt-welcomed','["${D.id}"]');return 1`);
+  await send('Page.navigate', { url: APP + '?t=' + Date.now() + '#log' }); await sleep(2200);
+  await ev(`document.getElementById('meBtn').click();await new Promise(r=>setTimeout(r,700));document.querySelector('#prBody [data-act=delOpen]').click();await new Promise(r=>setTimeout(r,400));return 1`);
+  const r = await ev(`const g=()=>delGo.disabled;const s=[g()];const set=(i,v)=>{i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}))};
+    set(delWord,'delete');set(delPass,'x');s.push(g());set(delWord,'DELETE');set(delPass,'');s.push(g());set(delPass,'x');s.push(g());
+    return {s,warn:document.querySelector('#page .dwarn').textContent,dl:document.querySelector('#page [data-act=exportMe]').textContent,
+      btn:getComputedStyle(delGo).backgroundColor,h1:document.querySelector('#page h1').textContent}`);
+  await ev(`const set=(i,v)=>{i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}))};set(delWord,'');set(delPass,'');return 1`); await shot('delete-light');
+  await scheme('dark'); await sleep(150); await shot('delete-dark'); await scheme('light');
+  return { pass: r.s.join() === 'true,true,true,false' && r.warn === 'This permanently deletes your account, workouts, splits, messages, friends and photo. This can’t be undone.' && r.dl === 'Download my data first' && r.btn === 'rgb(229, 72, 77)', detail: JSON.stringify(r) };
+});
+await test('Delete account', '“Download my data first” saves one JSON file with my account, workouts, splits, friends, chats and messages', async () => {
+  const r = await ev(`let blob=null,name='';const o=URL.createObjectURL;URL.createObjectURL=b=>{blob=b;return o.call(URL,b)};
+    const oc=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){name=this.download};
+    document.querySelector('#page [data-act=exportMe]').click();for(let i=0;i<40&&!blob;i++)await new Promise(r=>setTimeout(r,100));
+    URL.createObjectURL=o;HTMLAnchorElement.prototype.click=oc;const j=JSON.parse(await blob.text());
+    return {name,type:blob.type,keys:Object.keys(j),email:j.account.email===${JSON.stringify(D.email)},w:j.workouts.length,s:j.splits.length,f:j.friends.length,c:j.chats.length,m:j.messages_sent.map(x=>x.text),b:j.blocked.length,note:j.note||''}`);
+  return { pass: /^forma-account-.*\.json$/.test(r.name) && r.type === 'application/json' && r.email && r.w >= 1 && r.s >= 1 && r.f >= 2 && r.c === 2 && r.m.includes('Leg day tomorrow?') && r.b === 1 && !r.note, detail: JSON.stringify(r) };
+});
+await test('Delete account', 'A wrong password is refused and nothing is deleted', async () => {
+  const r = await ev(`const set=(i,v)=>{i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}))};set(delWord,'DELETE');set(delPass,'not-my-password');
+    delGo.click();await new Promise(r=>setTimeout(r,900));return {err:delErr.textContent,page:!!document.getElementById('page'),btn:delGo.textContent,off:delGo.disabled}`);
+  const left = await (await fetch(MOCK + '/debug/leftover?uid=' + D.id)).json();
+  return { pass: r.err === 'Password is incorrect.' && r.page && r.btn === 'Delete account' && !r.off && left.auth_users === 1 && left.workouts === 1, detail: JSON.stringify(r) };
+});
+await test('Delete account', 'Deleting signs out, clears the phone and says “Your account has been deleted.” on the log-in screen', async () => {
+  const r = await ev(`const set=(i,v)=>{i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}))};set(delPass,${JSON.stringify(PW)});
+    delGo.click();await new Promise(r=>setTimeout(r,1800));
+    return {auth:!document.getElementById('auth').hidden,sub:authSub.textContent,page:!!document.getElementById('page'),sheet:!!document.getElementById('prsheet'),
+      keys:Object.keys(localStorage).filter(k=>k!=='lt-dev-supa'),hist:document.getElementById('v-history').textContent.includes('Squat'),mode:authGo.textContent}`);
+  await shot('deleted-login-light');
+  return { pass: r.auth && r.sub === 'Your account has been deleted.' && !r.page && !r.sheet && r.keys.length === 0 && !r.hist, detail: JSON.stringify(r) };
+});
+await test('Delete account', 'Nothing of the account is left on the server: every table, the photo and the login are gone', async () => {
+  const left = await (await fetch(MOCK + '/debug/leftover?uid=' + D.id)).json();
+  const login = (await fetch(MOCK + '/auth/v1/token?grant_type=password', { method: 'POST', headers: J, body: JSON.stringify({ email: D.email, password: PW }) })).status;
+  return { pass: Object.values(left).every(n => n === 0) && login === 400, detail: JSON.stringify(left) + ' login=' + login };
+});
+await test('Delete account', 'Friends keep the chat: old messages show as deleted from “Deleted user”, and the group lives on', async () => {
+  const b = (await freshTok(B)).access_token;
+  const msgs = await mreq(`/rest/v1/messages?select=sender_id,body,deleted&conversation_id=eq.${D.dm}`, b);
+  const chats = await mreq('/rest/v1/rpc/my_chats', b, {});
+  const dm = chats.find(c => c.id === D.dm), grp = chats.find(c => c.id === D.grp);
+  const gone = msgs.filter(m => m.sender_id === null);
+  // B's app: the one-on-one chat is titled "Deleted user" and can't be written in.
+  await send('Page.navigate', { url: APP + '?t=' + Date.now() }); await sleep(300);
+  await ev(`localStorage.clear();localStorage.setItem('lt-dev-supa',${JSON.stringify(MOCK)});localStorage.setItem('lt-auth',${JSON.stringify(JSON.stringify({ access_token: b, refresh_token: 'x', expires_at: Math.floor(Date.now() / 1000) + 3000, user: { id: B.id, email: B.email }, username: B.username }))});
+    localStorage.setItem('lt-sync',${JSON.stringify(JSON.stringify({ uid: B.id, last: '', first: false, dirty: {}, mod: {} }))});return 1`);
+  await send('Page.navigate', { url: APP + '?t=' + Date.now() + '#messages' }); await sleep(2200);
+  const ui = await ev(`const rows=[...document.querySelectorAll('#v-messages .cvrow')].map(r=>r.textContent.replace(/\\s+/g,' ').trim());
+    const r=document.querySelector('#v-messages .cvrow[data-id="${D.dm}"]');if(r)r.click();await new Promise(r=>setTimeout(r,900));
+    return {rows,note:(document.getElementById('chNote')||{}).textContent||'',bar:(document.getElementById('chBar')||{}).hidden,title:(document.querySelector('.chat h2,.chat .chtitle,#chTitle')||{}).textContent||''}`);
+  await shot('deleted-user-chat-light');
+  return { pass: gone.length === 1 && gone[0].body === '' && gone[0].deleted && msgs.some(m => m.body === 'Yes, 7am.') && dm && grp && grp.people.length === 2 && ui.note === 'This account was deleted.' && ui.bar === true && /Deleted user/.test(ui.title + ui.rows.join()), detail: JSON.stringify({ msgs, dmPeople: dm && dm.people.length, grp: grp && grp.people.length, ui }) };
+});
 await test('Emails', 'No emails or passwords ever reach the console', async () => {
   const bad = consoleLines.filter(l => /@forma\.test|Test-.*-pw|long-enough-pw/.test(l));
   return { pass: bad.length === 0, detail: bad.length + ' of ' + consoleLines.length + ' console lines' };
@@ -431,8 +624,8 @@ await test('Emails', 'No emails or passwords ever reach the console', async () =
 ws.close(); chrome.kill(); server.close();
 try { fs.rmSync(profile, { recursive: true, force: true }); } catch {}
 const w = Math.max(...results.map(r => r.name.length));
-console.log('\n' + 'Area'.padEnd(12) + 'Test'.padEnd(w + 2) + 'Result');
-for (const r of results) console.log(r.area.padEnd(12) + r.name.padEnd(w + 2) + (r.pass ? 'PASS' : 'FAIL'));
+console.log('\n' + 'Area'.padEnd(16) + 'Test'.padEnd(w + 2) + 'Result');
+for (const r of results) console.log(r.area.padEnd(16) + r.name.padEnd(w + 2) + (r.pass ? 'PASS' : 'FAIL'));
 const failed = results.filter(r => !r.pass).length;
 console.log(`\n${results.length - failed} passed, ${failed} failed`);
 fs.writeFileSync(path.join(os.tmpdir(), 'forma-app-results.json'), JSON.stringify(results, null, 1));
