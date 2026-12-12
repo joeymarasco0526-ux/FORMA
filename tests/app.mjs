@@ -522,7 +522,7 @@ await test('Policies', 'The Terms and Privacy Policy links open each page with a
   const ok = t && p && t.h1 === 'Terms of Use' && p.h1 === 'Privacy Policy' && /^Last updated /.test(t.upd) && /^Last updated /.test(p.upd) && t.font === 'Poppins' && t.body === '16px';
   const covers = p && ['Supabase', 'GitHub Pages', 'don\'t sell', 'Download your data', 'Delete your account', 'Only you', 'Friends'].every(w => p.text.includes(w));
   const terms = t && ['respectful', 'spam', 'remove content or accounts', 'as is', 'medical advice', 'professional'].every(w => t.text.includes(w));
-  return { pass: ok && covers && terms && closed && esc && p.ph.includes('[CONTACT EMAIL]') && t.ph.includes('[YOUR NAME]'), detail: JSON.stringify({ t: t && { ...t, text: '' }, p: p && { ...p, text: '' }, covers, terms, closed, esc }) };
+  return { pass: ok && covers && terms && closed && esc && p.ph.includes('[CONTACT EMAIL]') && t.ph.length === 0 && t.text.includes('Joseph Marasco'), detail: JSON.stringify({ t: t && { ...t, text: '' }, p: p && { ...p, text: '' }, covers, terms, closed, esc }) };
 });
 await test('Policies', 'Profile sheet lists Privacy Policy and Terms of Use; Delete account is red, last, under Log out', async () => {
   await boot();
