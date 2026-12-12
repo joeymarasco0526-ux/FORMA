@@ -80,7 +80,6 @@ button,input,select{font:inherit;color:inherit}
 .lpi:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
 .lprep{display:flex;gap:8px;padding:12px;border-top:.5px solid color-mix(in srgb,var(--ink) 16%,transparent)}
 .lprep input{flex:1;min-width:0}
-.hapt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;opacity:0;pointer-events:none}
 .settings{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-height:60px;padding:8px 0;border-bottom:1px solid var(--line)}
 .settings .lab{font-size:16px;color:var(--ink)}
 .seg{position:relative;isolation:isolate;display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr;padding:2px;border-radius:10px;background:light-dark(rgba(118,118,128,.12),rgba(118,118,128,.24))}
@@ -615,7 +614,7 @@ h2{margin-top:44px;font:700 20px/1.15 var(--head);letter-spacing:-.02em;color:va
   <a href="#messages" data-tab="messages" draggable="false" aria-label="Messages"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.6c0 4.3-3.8 7.7-8.5 7.7-1.2 0-2.4-.2-3.4-.6L4 20.3l1.3-3.8c-1.1-1.4-1.8-3-1.8-4.9 0-4.3 3.8-7.7 8.5-7.7s8.5 3.4 8.5 7.7z"/></svg><i class="tbadge" id="msgBadge" hidden></i></a>
   <a href="#settings" data-tab="settings" draggable="false" aria-label="Settings"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a>
 </nav>
-<input type="checkbox" switch id="hapt" class="hapt" tabindex="-1" aria-hidden="true"><label for="hapt" class="hapt" id="haptL" aria-hidden="true"></label>
+
 <div class="toast" id="toast" role="status"></div>
 <input type="file" id="meFile" accept="image/*" hidden>
 <script>
@@ -1363,20 +1362,24 @@ $('#mini').addEventListener('click',e=>!e.target.closest('.me')&&window.scrollTo
 /* ---------- tab bar: sliding capsule, drag, haptics ---------- */
 function haptic(){
   try{if(navigator.vibrate&&navigator.vibrate(8))return}catch(e){}
-  try{$('#haptL').click()}catch(e){} // iOS 18+ Safari: toggling a switch checkbox gives a light tap
+  // iOS 18+ Safari: clicking the label of a switch checkbox plays the system tick.
+  // A fresh hidden switch each time, inside its label, as on iPhone it must be.
+  try{const l=document.createElement('label'),i=document.createElement('input');
+    i.type='checkbox';i.setAttribute('switch','');l.setAttribute('aria-hidden','true');l.style.display='none';
+    l.appendChild(i);document.head.appendChild(l);l.click();l.remove()}catch(e){}
 }
 function placePill(i,sc,x){
   const nav=$('.tabs'),a=nav.querySelectorAll('a')[i];if(!a)return;const pill=nav.querySelector('.pill');
   pill.style.width=a.offsetWidth+'px';pill.style.transform=`translateX(${x==null?a.offsetLeft:x}px) scale(${sc})`;
 }
-let lastTab=null,tabDrag=null,tabTick=false;
+let lastTab=null,tabDrag=null,tabTap=null;
 (()=>{
   const nav=$('.tabs'),links=[...nav.querySelectorAll('a')];
   const idxAt=cx=>{let best=0,bd=1e9;links.forEach((a,i)=>{const r=a.getBoundingClientRect(),d=Math.abs(cx-(r.left+r.width/2));if(d<bd){bd=d;best=i}});return best};
   const cur=()=>links.findIndex(a=>a.hasAttribute('aria-current'));
   const go=i=>{const h='#'+links[i].dataset.tab;if(location.hash!==h)location.hash=h.slice(1);else render()};
   nav.addEventListener('pointerdown',e=>{
-    if(e.button>0)return;const i=idxAt(e.clientX);tabTick=false;
+    if(e.button>0)return;const i=idxAt(e.clientX);
     tabDrag={id:e.pointerId,x0:e.clientX,i,moved:false};try{nav.setPointerCapture(e.pointerId)}catch(err){}
   });
   nav.addEventListener('pointermove',e=>{
@@ -1391,16 +1394,17 @@ let lastTab=null,tabDrag=null,tabTick=false;
     const d=tabDrag;if(!d||e.pointerId!==d.id)return;tabDrag=null;
     nav.classList.remove('drag');links.forEach(a=>a.classList.remove('hot'));
     if(e.type==='pointercancel'){render();return}
-    const i=d.moved?d.i:idxAt(e.clientX);
-    if(!d.moved&&i!==cur())tabTick=true; // a tap onto a different tab: tick in the click that follows
-    go(i);
+    if(d.moved){go(d.i);return}
+    // A tap: leave the screen alone until its click arrives, then tick and switch there,
+    // because iPhone only plays the tick inside the click, and can drop the click if the page changes first.
+    clearTimeout(tabTap&&tabTap.t);const i=idxAt(e.clientX);
+    tabTap={i,t:setTimeout(()=>{if(tabTap&&tabTap.i===i){tabTap=null;go(i)}},400)};
   };
   nav.addEventListener('pointerup',end);nav.addEventListener('pointercancel',end);
-  // Pointer taps are handled above; keep the links' own navigation for keyboard use only.
-  // The tap's tick goes here: iPhone only allows the haptic inside the tap's own click.
   nav.addEventListener('click',e=>{
-    if(e.detail>0){e.preventDefault();if(tabTick){tabTick=false;haptic()}return}
-    const a=e.target.closest('a');if(a&&!a.hasAttribute('aria-current'))haptic(); // keyboard
+    if(e.detail>0){e.preventDefault();const t=tabTap;if(!t)return;clearTimeout(t.t);tabTap=null;
+      if(t.i!==cur())haptic();go(t.i);return}
+    const a=e.target.closest('a');if(a&&!a.hasAttribute('aria-current'))haptic(); // keyboard: the link navigates itself
   });
   addEventListener('resize',()=>{if(!tabDrag)placePill(links.findIndex(a=>a.hasAttribute('aria-current')),1)});
   requestAnimationFrame(()=>requestAnimationFrame(()=>nav.classList.remove('init')));

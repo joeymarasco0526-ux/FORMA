@@ -285,11 +285,18 @@ await test('Haptics', 'Dragging across the bar ticks once per new tab, and never
 });
 await test('Haptics', 'iPhone path (no vibrate, like Safari): the tap flips the hidden switch inside the click', async () => {
   await boot(); await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
-  await ev(`Object.defineProperty(Navigator.prototype,'vibrate',{value:undefined,configurable:true});window.__ticks=[];const h=document.getElementById('hapt');
-    h.addEventListener('click',()=>window.__ticks.push((h.type)+(h.hasAttribute('switch')?'-switch':'')+':'+(window.event&&window.event.type)));return 1`);
+  await ev(`Object.defineProperty(Navigator.prototype,'vibrate',{value:undefined,configurable:true});window.__ticks=[];
+    document.addEventListener('click',e=>{const i=e.target;if(i.matches&&i.matches('label>input[type=checkbox][switch]'))window.__ticks.push('switch-in-label:'+(i.parentNode.parentNode===document.head)+':'+window.__outer)},true);
+    document.querySelector('.tabs').addEventListener('click',e=>{window.__outer=e.type+(e.isTrusted?'-trusted':'')},true);return 1`);
   const c = await tabCenters(); await tap(...c[2]); const t1 = await ticks(); await tap(...c[2]); const t2 = await ticks();
   await send('Emulation.setTouchEmulationEnabled', { enabled: false });
-  return { pass: t1.length === 1 && t1[0].startsWith('checkbox-switch:') && t2.length === 0, detail: JSON.stringify({ t1, t2 }) };
+  return { pass: t1.length === 1 && t1[0] === 'switch-in-label:true:click-trusted' && (await ev(`return document.head.querySelectorAll('label').length`)) === 0 && t2.length === 0, detail: JSON.stringify({ t1, t2 }) };
+});
+await test('Haptics', 'If the phone drops the click after a tap, the tab still switches (no tick, no freeze)', async () => {
+  await boot(); const r = await ev(`const a=document.querySelectorAll('.tabs a')[1],b=a.getBoundingClientRect(),o={bubbles:true,pointerId:9,pointerType:'touch',isPrimary:true,clientX:b.left+b.width/2,clientY:b.top+b.height/2,button:0};
+    a.dispatchEvent(new PointerEvent('pointerdown',o));a.dispatchEvent(new PointerEvent('pointerup',o));const t0=location.hash;await new Promise(r=>setTimeout(r,700));
+    return {before:t0,after:document.querySelector('.tabs [aria-current]').dataset.tab}`);
+  return { pass: r.before === '#log' && r.after === 'progress', detail: JSON.stringify(r) };
 });
 await test('Haptics', 'Keyboard: Enter on a different tab ticks; on the current tab it doesn’t', async () => {
   await boot(); await ev(`window.__ticks=[];navigator.vibrate=ms=>{window.__ticks.push(ms);return true};return 1`);
