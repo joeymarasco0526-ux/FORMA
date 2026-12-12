@@ -307,6 +307,122 @@ await test('Haptics', 'Keyboard: Enter on a different tab ticks; on the current 
   await ev(`document.querySelectorAll('.tabs a')[2].click();return 1`); await sleep(300); const b = await ticks();
   return { pass: a.length === 1 && b.length === 0, detail: JSON.stringify({ a, b }) };
 });
+// ---------- polish: numbers, motion, session complete, share card, PR moment, launch, true black ----------
+const SHOTS = process.env.SHOTS || '';
+const shot = async name => { if (!SHOTS) return; await sleep(150); const r = await send('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(path.join(SHOTS, name + '.png'), Buffer.from(r.result.data, 'base64')); };
+const media = (rm, sc = 'light') => send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: sc }, { name: 'prefers-reduced-motion', value: rm ? 'reduce' : 'no-preference' }] });
+const PPL = JSON.stringify([{ id: 'r1', name: 'PPL', days: [{ name: 'Push', ex: [{ name: 'Bench Press', sets: '3', reps: '5' }] }, { name: 'Pull', ex: [{ name: 'Row', sets: '3', reps: '8' }] }] }]);
+const PRIOR = JSON.stringify([{ id: 'w0', date: '2026-12-01', u: 'lb', ts: 1, ex: [{ name: 'Bench Press', sets: [{ w: 100, r: 5 }] }, { name: 'Squat', sets: [{ w: 200, r: 5 }] }], split: { id: 'r1', name: 'PPL', day: 'Push', di: 0 } }]);
+const DRAFT = (extra = {}) => JSON.stringify(Object.assign({ ex: [{ name: 'Bench Press', sets: [{ w: '120', r: '5', d: true }, { w: '100', r: '5' }] }, { name: 'Squat', sets: [{ w: '200', r: '5', d: true }] }, { name: 'Curl', sets: [{ w: '30', r: '10' }] }], split: { id: 'r1', name: 'PPL', day: 'Push', di: 0 }, view: 'list' }, extra));
+const seeded = (draft = DRAFT()) => ({ 'lt-routines': PPL, 'lt-workouts': PRIOR, 'lt-draft': draft });
+const stubVib = () => ev(`window.__vib=[];navigator.vibrate=p=>{window.__vib.push(JSON.stringify(p));return true};return 1`);
+
+await test('Polish', 'Numbers use tabular figures; sets read “100 × 5” with thin spaces', async () => {
+  await media(false); await boot(seeded(), { auth: false });
+  const a = await ev(`const f=s=>{const e=document.querySelector(s);return e&&getComputedStyle(e).fontVariantNumeric};
+    return {input:f('.step input'),title:f('#pageTitle'),hint:[...document.querySelectorAll('.ex .hint')].map(x=>x.textContent).join(' | ')}`);
+  return { pass: a.input === 'tabular-nums' && a.title === 'tabular-nums' && a.hint.includes('100 × 5'), detail: JSON.stringify(a) };
+});
+await test('Polish', 'PR moment: checking a set that beats a record shines once and ticks twice', async () => {
+  await stubVib();
+  await ev(`document.querySelectorAll('.ex')[0].querySelectorAll('.ck')[1].closest('.set').querySelector('input[data-f=w]');return 1`);
+  // make set 2 a record (130 × 5), then check it
+  await ev(`const i=document.querySelectorAll('.ex')[0].querySelectorAll('input[data-f=w]')[1];i.value='130';i.dispatchEvent(new Event('input',{bubbles:true}));return 1`);
+  await ev(`document.querySelectorAll('.ex')[0].querySelectorAll('.ck')[1].click();return 1`); await sleep(60);
+  const a = await ev(`return {shine:document.querySelectorAll('.step.shine').length,vib:window.__vib,sw:document.querySelectorAll('.ck .tapsw input[switch]').length>0}`);
+  await shot('pr-moment');
+  await stubVib(); await ev(`document.querySelectorAll('.ex .ck:not([aria-pressed=true])')[0].click();return 1`); await sleep(60);
+  const plain = await ev(`return window.__vib`);
+  return { pass: a.shine === 1 && a.vib[0] === '[8,70,8]' && a.sw && plain[0] === '8', detail: JSON.stringify({ ...a, plain }) };
+});
+let done1 = {};
+await test('Polish', 'Finish opens a full-screen “Session complete.” with counting stats, records and next up', async () => {
+  await boot(seeded(), { auth: false }); await stubVib();
+  const sw = await ev(`return !!document.querySelector('#finishBtn .tapsw input[switch]')&&document.getElementById('finishBtn').textContent.trim()`);
+  await ev(`document.getElementById('finishBtn').click();return 1`); await sleep(120);
+  const early = await ev(`return document.querySelector('#done .cu')?document.querySelector('#done .cu').textContent:null`);
+  await sleep(900);
+  const a = await ev(`const d=document.getElementById('done');return d&&{h:d.querySelector('h1').textContent,font:getComputedStyle(d.querySelector('h1')).fontFamily,day:d.querySelector('.dday').textContent,
+    stats:[...d.querySelectorAll('.dstats>div')].map(x=>x.innerText.replace(/\\s+/g,' ')),rec:[...d.querySelectorAll('.drec li')].map(x=>x.innerText.replace(/\\s+/g,' ')),next:(d.querySelector('.dnext')||{}).textContent,
+    tabs:getComputedStyle(document.querySelector('.tabs')).display,btns:[...d.querySelectorAll('.dbtns .btn')].map(b=>b.textContent+':'+getComputedStyle(b).backgroundColor),focus:document.activeElement.id,vib:window.__vib,saved:JSON.parse(localStorage.getItem('lt-workouts')).length}`);
+  done1 = a; await shot('done-light');
+  const ok = a && a.h === 'Session complete.' && /Poppins/.test(a.font) && a.day === 'Push' && a.stats[0] === '2,400 lb Total volume' && a.stats[1] === '4 Sets completed' && a.stats[2] === '3 Exercises'
+    && a.rec.length === 1 && /^Bench Press/.test(a.rec[0]) && /New record/i.test(a.rec[0]) && a.next === 'Next up: Pull' && a.tabs === 'none' && a.btns[1] === 'Done:rgb(18, 19, 21)' && a.focus === 'doneT' && a.vib.length === 1 && a.saved === 2
+    && sw === 'Finish' && early !== null && early !== '2,400';
+  return { pass: ok, detail: JSON.stringify({ sw, early, ...a }) };
+});
+await test('Polish', 'Share opens the share sheet with only a 1080×1920 PNG of the card', async () => {
+  await ev(`window.__shared=null;navigator.canShare=()=>true;navigator.share=async d=>{const f=d.files[0];const u=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)});
+    const img=new Image();await new Promise(r=>{img.onload=r;img.src=u});window.__shared={keys:Object.keys(d).join(','),n:d.files.length,name:f.name,type:f.type,w:img.width,h:img.height,url:u}};return 1`);
+  await ev(`document.querySelector('[data-act=doneShare]').click();return 1`);
+  let r = null; for (let i = 0; i < 40 && !r; i++) { await sleep(100); r = await ev(`return window.__shared`); }
+  if (r && SHOTS) fs.writeFileSync(path.join(SHOTS, 'card.png'), Buffer.from(r.url.split(',')[1], 'base64'));
+  return { pass: !!r && r.keys === 'files' && r.n === 1 && /^FORMA-\d{4}-\d\d-\d\d\.png$/.test(r.name) && r.type === 'image/png' && r.w === 1080 && r.h === 1920, detail: r ? JSON.stringify({ ...r, url: r.url.length + ' chars' }) : 'share never called' };
+});
+await test('Polish', 'Without a share sheet, Share downloads the image instead', async () => {
+  await ev(`navigator.share=undefined;navigator.canShare=undefined;window.__dl=null;HTMLAnchorElement.prototype.click=function(){window.__dl=this.download+'|'+this.href.slice(0,5)};document.querySelector('[data-act=doneShare]').click();return 1`);
+  await sleep(400); const d = await ev(`return window.__dl`);
+  return { pass: /^FORMA-.*\.png\|blob:$/.test(d || ''), detail: String(d) };
+});
+await test('Polish', 'Done goes back to the Workout tab with the tab bar', async () => {
+  await ev(`document.querySelector('[data-act=doneClose]').click();return 1`); await sleep(400);
+  const a = await ev(`return {done:!!document.getElementById('done'),hash:location.hash,tabs:getComputedStyle(document.querySelector('.tabs')).display,title:document.getElementById('pageTitle').textContent,inert:document.querySelector('main')&&document.querySelector('main').inert}`);
+  return { pass: !a.done && a.hash === '#log' && a.tabs !== 'none' && a.title === 'Workout' && !a.inert, detail: JSON.stringify(a) };
+});
+await test('Polish', 'Progress: est. 1RM counts up on opening and when the exercise changes', async () => {
+  await boot({ 'lt-workouts': JSON.stringify([{ id: 'a', date: '2026-12-01', u: 'lb', ts: 1, ex: [{ name: 'Bench Press', sets: [{ w: 150, r: 5 }] }, { name: 'Squat', sets: [{ w: 300, r: 1 }] }] }]) }, { auth: false });
+  await ev(`location.hash='progress';return 1`); await sleep(90);
+  const mid = await ev(`return +document.getElementById('big1v').textContent`); await sleep(800);
+  const end = await ev(`return document.getElementById('big1v').textContent`); await shot('progress-light');
+  return { pass: mid > 0 && mid < 175 && end === '175', detail: `at 90 ms: ${mid}, then ${end}` };
+});
+await test('Polish', 'Switching tabs fades and slides in the new tab (about 0.25 s)', async () => {
+  await ev(`location.hash='history';return 1`); await sleep(40);
+  const a = await ev(`return document.getAnimations().filter(x=>x.effect&&x.effect.target&&x.effect.target.id==='v-history').map(x=>x.effect.getTiming().duration)`);
+  return { pass: a.length === 1 && a[0] === 250, detail: JSON.stringify(a) };
+});
+await test('Polish', 'One shared spring curve for the tab capsule, sheets, pops and switches', async () => {
+  const a = await ev(`const v=getComputedStyle(document.documentElement).getPropertyValue('--spring').trim(),css=[...document.styleSheets].flatMap(s=>[...s.cssRules].map(r=>r.cssText)).join(' ');
+    return {v,others:(css.match(/cubic-bezier\\(0?\\.3, 1\\.\\d+[^)]*\\)/g)||[]).length,pill:getComputedStyle(document.querySelector('.tabs .pill')).transitionTimingFunction}`);
+  return { pass: a.v === 'cubic-bezier(.3,1.3,.5,1)' && a.others === 0 && /cubic-bezier\(0\.3, 1\.3, 0\.5, 1\)/.test(a.pill), detail: JSON.stringify(a) };
+});
+await test('Polish', 'Launch: the barbell draws in on black on a fresh open, then is gone', async () => {
+  await send('Page.navigate', { url: APP + '?t=' + Date.now() + '#log' }); await sleep(250);
+  const a = await ev(`const l=document.getElementById('launch');return l&&{bg:getComputedStyle(l).backgroundColor,shapes:l.querySelectorAll('rect,path').length,anim:getComputedStyle(l.querySelector('rect')).animationName}`);
+  await shot('launch'); await sleep(1400);
+  const gone = await ev(`return !document.getElementById('launch')`);
+  await ev(`location.hash='history';return 1`); await sleep(100); const again = await ev(`return !!document.getElementById('launch')`);
+  return { pass: a && a.bg === 'rgb(0, 0, 0)' && a.shapes === 8 && a.anim === 'ldraw' && gone && !again, detail: JSON.stringify({ a, gone, again }) };
+});
+await test('Polish', 'True-black dark mode: page #000, cards #111, sheets #1c1c1e, text stays bright', async () => {
+  await media(false, 'dark'); await boot(seeded(), { auth: false });
+  const a = await ev(`const t=document.createElement('div');t.style.background='var(--sheet)';document.body.appendChild(t);const sh=getComputedStyle(t).backgroundColor;t.remove();
+    return {bg:getComputedStyle(document.body).backgroundColor,card:getComputedStyle(document.querySelector('.set:not(.done) .step')).backgroundColor,sheet:sh,ink:getComputedStyle(document.body).color}`);
+  await shot('log-dark');
+  await ev(`document.getElementById('finishBtn').click();return 1`); await sleep(1000); await shot('done-dark');
+  const d = await ev(`return getComputedStyle(document.getElementById('done')).backgroundColor`);
+  await ev(`document.querySelector('[data-act=doneClose]').click();location.hash='progress';return 1`); await sleep(900); await shot('progress-dark');
+  await media(false, 'light');
+  return { pass: a.bg === 'rgb(0, 0, 0)' && a.card === 'rgb(17, 17, 17)' && a.sheet === 'rgb(28, 28, 30)' && a.ink === 'rgb(241, 241, 239)' && d === 'rgb(0, 0, 0)', detail: JSON.stringify({ ...a, done: d }) };
+});
+await test('Polish', 'Reduce Motion: no launch, no tab animation, numbers appear at once', async () => {
+  await media(true); await boot(seeded(), { auth: false });
+  const launch = await ev(`return !!document.getElementById('launch')`);
+  await ev(`location.hash='history';return 1`); await sleep(30); const anims = await ev(`return document.getAnimations().length`);
+  await ev(`location.hash='log';return 1`); await sleep(200);
+  await ev(`document.getElementById('finishBtn').click();return 1`); await sleep(60);
+  const vol = await ev(`return document.querySelector('#done .cu').textContent`);
+  const doneAnim = await ev(`return getComputedStyle(document.getElementById('done')).animationName`);
+  await ev(`document.querySelector('[data-act=doneClose]').click();location.hash='progress';return 1`); await sleep(40);
+  const big = await ev(`return document.getElementById('big1v').textContent`);
+  await media(false);
+  return { pass: !launch && anims === 0 && vol === '2,400' && doneAnim === 'none' && big === '140', detail: JSON.stringify({ launch, anims, vol, doneAnim, big }) };
+});
+await test('Polish', 'No exclamation points anywhere in the app’s words', async () => {
+  const src = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').replace(/<script>[\s\S]*?<\/script>/g, m => m.replace(/!==?|!\(|!!|![a-zA-Z_$.\[(]|!important/g, ''));
+  const hits = (src.match(/[A-Za-z.)’]![\s'"`<]/g) || []);
+  return { pass: hits.length === 0, detail: hits.slice(0, 5).join(' ') || 'none' };
+});
 await test('Emails', 'No emails or passwords ever reach the console', async () => {
   const bad = consoleLines.filter(l => /@forma\.test|Test-.*-pw|long-enough-pw/.test(l));
   return { pass: bad.length === 0, detail: bad.length + ' of ' + consoleLines.length + ' console lines' };
