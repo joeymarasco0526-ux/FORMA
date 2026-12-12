@@ -253,6 +253,50 @@ await test('No crashes', 'Logging out mid-workout warns that the workout will be
   const a = await ev(`document.getElementById('meBtn').click();await new Promise(r=>setTimeout(r,400));const b=document.querySelector('[data-act=logout]');b.click();return b.textContent`);
   return { pass: /workout in progress will be discarded/.test(a), detail: a };
 });
+// Real finger taps and drags on the tab bar; counts the haptic ticks and which event they fired in.
+async function tabCenters() { return ev(`return [...document.querySelectorAll('.tabs a')].map(a=>{const r=a.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})`); }
+const touch = (type, x, y) => send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+async function tap(x, y) { await touch('touchStart', x, y); await sleep(40); await touch('touchEnd', x, y); await sleep(450); }
+const ticks = () => ev(`return window.__ticks.splice(0)`);
+await test('Haptics', 'Tapping a different tab gives one tick, fired inside the tap’s click; tapping the current tab gives none', async () => {
+  await boot(); await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+  await ev(`window.__ticks=[];navigator.vibrate=ms=>{window.__ticks.push(ms+':'+(window.event&&window.event.type));return true};return 1`);
+  const c = await tabCenters(); const out = {};
+  await tap(...c[1]); out.toProgress = await ticks();
+  await tap(...c[1]); out.sameAgain = await ticks();
+  await tap(...c[3]); out.toMessages = await ticks();
+  await tap(...c[0]); out.toWorkout = await ticks();
+  const tab = await ev(`return document.querySelector('.tabs [aria-current]').dataset.tab`);
+  const one = t => t.length === 1 && t[0] === '8:click';
+  return { pass: one(out.toProgress) && out.sameAgain.length === 0 && one(out.toMessages) && one(out.toWorkout) && tab === 'log', detail: JSON.stringify(out) };
+});
+await test('Haptics', 'Dragging across the bar ticks once per new tab, and never on release', async () => {
+  await ev(`window.__ticks=[];return 1`); const c = await tabCenters(), y = c[0][1];
+  await touch('touchStart', c[0][0], y);
+  for (let x = c[0][0]; x <= c[3][0]; x += 6) { await touch('touchMove', x, y); await sleep(8); }
+  const during = await ticks(); await touch('touchEnd', c[3][0], y); await sleep(500);
+  const after = await ticks(), tab = await ev(`return document.querySelector('.tabs [aria-current]').dataset.tab`);
+  // and a drag that wanders off and comes back to the same tab: ticks on the way, none on release
+  await touch('touchStart', c[3][0], y); for (let x = c[3][0]; x >= c[2][0]; x -= 6) { await touch('touchMove', x, y); await sleep(8); }
+  for (let x = c[2][0]; x <= c[3][0]; x += 6) { await touch('touchMove', x, y); await sleep(8); }
+  await touch('touchEnd', c[3][0], y); await sleep(500); const back = await ticks();
+  await send('Emulation.setTouchEmulationEnabled', { enabled: false });
+  return { pass: during.length === 3 && after.length === 0 && tab === 'messages' && back.length === 2, detail: JSON.stringify({ during, after, tab, back }) };
+});
+await test('Haptics', 'iPhone path (no vibrate, like Safari): the tap flips the hidden switch inside the click', async () => {
+  await boot(); await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+  await ev(`Object.defineProperty(Navigator.prototype,'vibrate',{value:undefined,configurable:true});window.__ticks=[];const h=document.getElementById('hapt');
+    h.addEventListener('click',()=>window.__ticks.push((h.type)+(h.hasAttribute('switch')?'-switch':'')+':'+(window.event&&window.event.type)));return 1`);
+  const c = await tabCenters(); await tap(...c[2]); const t1 = await ticks(); await tap(...c[2]); const t2 = await ticks();
+  await send('Emulation.setTouchEmulationEnabled', { enabled: false });
+  return { pass: t1.length === 1 && t1[0].startsWith('checkbox-switch:') && t2.length === 0, detail: JSON.stringify({ t1, t2 }) };
+});
+await test('Haptics', 'Keyboard: Enter on a different tab ticks; on the current tab it doesn’t', async () => {
+  await boot(); await ev(`window.__ticks=[];navigator.vibrate=ms=>{window.__ticks.push(ms);return true};return 1`);
+  await ev(`document.querySelectorAll('.tabs a')[2].click();return 1`); await sleep(300); const a = await ticks();
+  await ev(`document.querySelectorAll('.tabs a')[2].click();return 1`); await sleep(300); const b = await ticks();
+  return { pass: a.length === 1 && b.length === 0, detail: JSON.stringify({ a, b }) };
+});
 await test('Emails', 'No emails or passwords ever reach the console', async () => {
   const bad = consoleLines.filter(l => /@forma\.test|Test-.*-pw|long-enough-pw/.test(l));
   return { pass: bad.length === 0, detail: bad.length + ' of ' + consoleLines.length + ' console lines' };

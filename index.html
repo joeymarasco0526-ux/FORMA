@@ -1328,7 +1328,7 @@ function render(){
   document.querySelectorAll('.tabs a').forEach(a=>{if(a.dataset.tab===tab)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   if(!tabDrag)placePill(T.indexOf(tab),1);
   if(tab==='settings'&&lastTab!=='settings')remOpen=false;
-  if(lastTab&&lastTab!==tab)haptic();lastTab=tab;
+  lastTab=tab;
   $('#composeBtn').hidden=!(tab==='messages'&&auth&&ACCOUNTS);if(tab!=='messages'&&cv)closeChat();
   if(tab==='log')renderLog();else if(tab==='progress')renderProgress();else if(tab==='history')renderHistory();else if(tab==='messages')renderMsgs(h1?decodeURIComponent(h1):null);else{syncSeg();renderSettings()}
   pushSync();
@@ -1369,13 +1369,14 @@ function placePill(i,sc,x){
   const nav=$('.tabs'),a=nav.querySelectorAll('a')[i];if(!a)return;const pill=nav.querySelector('.pill');
   pill.style.width=a.offsetWidth+'px';pill.style.transform=`translateX(${x==null?a.offsetLeft:x}px) scale(${sc})`;
 }
-let lastTab=null,tabDrag=null;
+let lastTab=null,tabDrag=null,tabTick=false;
 (()=>{
   const nav=$('.tabs'),links=[...nav.querySelectorAll('a')];
   const idxAt=cx=>{let best=0,bd=1e9;links.forEach((a,i)=>{const r=a.getBoundingClientRect(),d=Math.abs(cx-(r.left+r.width/2));if(d<bd){bd=d;best=i}});return best};
+  const cur=()=>links.findIndex(a=>a.hasAttribute('aria-current'));
   const go=i=>{const h='#'+links[i].dataset.tab;if(location.hash!==h)location.hash=h.slice(1);else render()};
   nav.addEventListener('pointerdown',e=>{
-    if(e.button>0)return;const i=idxAt(e.clientX);
+    if(e.button>0)return;const i=idxAt(e.clientX);tabTick=false;
     tabDrag={id:e.pointerId,x0:e.clientX,i,moved:false};try{nav.setPointerCapture(e.pointerId)}catch(err){}
   });
   nav.addEventListener('pointermove',e=>{
@@ -1390,11 +1391,17 @@ let lastTab=null,tabDrag=null;
     const d=tabDrag;if(!d||e.pointerId!==d.id)return;tabDrag=null;
     nav.classList.remove('drag');links.forEach(a=>a.classList.remove('hot'));
     if(e.type==='pointercancel'){render();return}
-    go(d.moved?d.i:idxAt(e.clientX));
+    const i=d.moved?d.i:idxAt(e.clientX);
+    if(!d.moved&&i!==cur())tabTick=true; // a tap onto a different tab: tick in the click that follows
+    go(i);
   };
   nav.addEventListener('pointerup',end);nav.addEventListener('pointercancel',end);
   // Pointer taps are handled above; keep the links' own navigation for keyboard use only.
-  nav.addEventListener('click',e=>{if(e.detail>0)e.preventDefault()});
+  // The tap's tick goes here: iPhone only allows the haptic inside the tap's own click.
+  nav.addEventListener('click',e=>{
+    if(e.detail>0){e.preventDefault();if(tabTick){tabTick=false;haptic()}return}
+    const a=e.target.closest('a');if(a&&!a.hasAttribute('aria-current'))haptic(); // keyboard
+  });
   addEventListener('resize',()=>{if(!tabDrag)placePill(links.findIndex(a=>a.hasAttribute('aria-current')),1)});
   requestAnimationFrame(()=>requestAnimationFrame(()=>nav.classList.remove('init')));
 })();
