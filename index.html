@@ -61,6 +61,10 @@ button,input,select{font:inherit;color:inherit}
 .tabs a svg{width:25px;height:25px}
 .tabs a{position:relative;z-index:1;-webkit-user-drag:none}
 .tabs a[aria-current=page]{color:var(--bg)}
+/* An invisible switch over each tab: since iOS 26.5 iPhone only ticks when a real finger lands on a real switch. */
+.tabs .tsw{position:absolute;inset:0;z-index:2;border-radius:inherit;opacity:0;-webkit-tap-highlight-color:transparent}
+.tabs .tsw input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none}
+.tabs a[aria-current=page] .tsw{display:none}
 .tabs .pill{position:absolute;z-index:0;top:4px;left:0;height:50px;border-radius:999px;background:var(--ink);pointer-events:none;
   transition:transform .38s cubic-bezier(.3,1.35,.45,1),width .38s cubic-bezier(.3,1.35,.45,1)}
 .tabs.init .pill{transition:none}
@@ -1377,14 +1381,16 @@ let lastTab=null,tabDrag=null,tabTap=null;
   const nav=$('.tabs'),links=[...nav.querySelectorAll('a')];
   const idxAt=cx=>{let best=0,bd=1e9;links.forEach((a,i)=>{const r=a.getBoundingClientRect(),d=Math.abs(cx-(r.left+r.width/2));if(d<bd){bd=d;best=i}});return best};
   const cur=()=>links.findIndex(a=>a.hasAttribute('aria-current'));
+  links.forEach(a=>a.insertAdjacentHTML('beforeend','<label class="tsw" aria-hidden="true"><input type="checkbox" switch tabindex="-1"></label>'));
+  const vib=()=>{try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}}; // the switch ticks the iPhone by itself
   const go=i=>{const h='#'+links[i].dataset.tab;if(location.hash!==h)location.hash=h.slice(1);else render()};
   nav.addEventListener('pointerdown',e=>{
     if(e.button>0)return;const i=idxAt(e.clientX);
-    tabDrag={id:e.pointerId,x0:e.clientX,i,moved:false};try{nav.setPointerCapture(e.pointerId)}catch(err){}
+    tabDrag={id:e.pointerId,x0:e.clientX,i,moved:false}; // capture only once it's a drag, so a tap still reaches the switch
   });
   nav.addEventListener('pointermove',e=>{
     const d=tabDrag;if(!d||e.pointerId!==d.id)return;
-    if(!d.moved){if(Math.abs(e.clientX-d.x0)<6)return;d.moved=true;nav.classList.add('drag')}
+    if(!d.moved){if(Math.abs(e.clientX-d.x0)<6)return;d.moved=true;nav.classList.add('drag');try{nav.setPointerCapture(e.pointerId)}catch(err){}}
     const nr=nav.getBoundingClientRect(),w=links[0].offsetWidth,pad=links[0].offsetLeft;
     const x=Math.max(pad,Math.min(nr.width-pad-w-2,e.clientX-nr.left-w/2));
     const i=idxAt(e.clientX);if(i!==d.i){d.i=i;haptic()}
@@ -1402,8 +1408,12 @@ let lastTab=null,tabDrag=null,tabTap=null;
   };
   nav.addEventListener('pointerup',end);nav.addEventListener('pointercancel',end);
   nav.addEventListener('click',e=>{
-    if(e.detail>0){e.preventDefault();const t=tabTap;if(!t)return;clearTimeout(t.t);tabTap=null;
-      if(t.i!==cur())haptic();go(t.i);return}
+    const sw=e.target.closest('.tsw');
+    if(sw&&e.target.matches('input'))return; // the switch's own click that follows its label's
+    if(e.detail>0||sw){
+      if(!sw)e.preventDefault(); // a click on the switch's label must go ahead: flipping the switch is the iPhone tick
+      const t=tabTap;if(!t)return;clearTimeout(t.t);tabTap=null;
+      if(t.i!==cur())sw?vib():haptic();go(t.i);return}
     const a=e.target.closest('a');if(a&&!a.hasAttribute('aria-current'))haptic(); // keyboard: the link navigates itself
   });
   addEventListener('resize',()=>{if(!tabDrag)placePill(links.findIndex(a=>a.hasAttribute('aria-current')),1)});

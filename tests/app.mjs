@@ -283,14 +283,17 @@ await test('Haptics', 'Dragging across the bar ticks once per new tab, and never
   await send('Emulation.setTouchEmulationEnabled', { enabled: false });
   return { pass: during.length === 3 && after.length === 0 && tab === 'messages' && back.length === 2, detail: JSON.stringify({ during, after, tab, back }) };
 });
-await test('Haptics', 'iPhone path (no vibrate, like Safari): the tap flips the hidden switch inside the click', async () => {
+await test('Haptics', 'iPhone (iOS 26.5+): the finger lands on a real switch over the new tab, which flips once; none on the current tab', async () => {
   await boot(); await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
   await ev(`Object.defineProperty(Navigator.prototype,'vibrate',{value:undefined,configurable:true});window.__ticks=[];
-    document.addEventListener('click',e=>{const i=e.target;if(i.matches&&i.matches('label>input[type=checkbox][switch]'))window.__ticks.push('switch-in-label:'+(i.parentNode.parentNode===document.head)+':'+window.__outer)},true);
-    document.querySelector('.tabs').addEventListener('click',e=>{window.__outer=e.type+(e.isTrusted?'-trusted':'')},true);return 1`);
-  const c = await tabCenters(); await tap(...c[2]); const t1 = await ticks(); await tap(...c[2]); const t2 = await ticks();
+    document.querySelectorAll('.tabs .tsw input').forEach(i=>i.addEventListener('change',()=>window.__ticks.push('switch:'+i.closest('a').dataset.tab)));
+    document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('head'))window.__ticks.push('script-switch')},true);return 1`);
+  const c = await tabCenters(); const hit = await ev(`return document.elementFromPoint(${c[2][0]},${c[2][1]}).className`);
+  await tap(...c[2]); const t1 = await ticks(); await tap(...c[2]); const t2 = await ticks();
+  const hitCur = await ev(`return document.elementFromPoint(${c[2][0]},${c[2][1]}).closest('.tsw')?'switch':'tab'`);
+  const tab = await ev(`return document.querySelector('.tabs [aria-current]').dataset.tab`);
   await send('Emulation.setTouchEmulationEnabled', { enabled: false });
-  return { pass: t1.length === 1 && t1[0] === 'switch-in-label:true:click-trusted' && (await ev(`return document.head.querySelectorAll('label').length`)) === 0 && t2.length === 0, detail: JSON.stringify({ t1, t2 }) };
+  return { pass: hit === 'tsw' && JSON.stringify(t1) === '["switch:history"]' && t2.length === 0 && hitCur === 'tab' && tab === 'history', detail: JSON.stringify({ hit, t1, t2, hitCur, tab }) };
 });
 await test('Haptics', 'If the phone drops the click after a tap, the tab still switches (no tick, no freeze)', async () => {
   await boot(); const r = await ev(`const a=document.querySelectorAll('.tabs a')[1],b=a.getBoundingClientRect(),o={bubbles:true,pointerId:9,pointerType:'touch',isPrimary:true,clientX:b.left+b.width/2,clientY:b.top+b.height/2,button:0};
