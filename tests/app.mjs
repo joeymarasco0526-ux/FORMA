@@ -672,12 +672,44 @@ await test('Cleanup', 'One design system: shared spacing, corners and text sizes
   const src = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const css = [...src.matchAll(/<style>([\s\S]*?)<\/style>/g)].map(m => m[1]).join('\n').replace(/#launch[^}]*\}/g, '').replace(/:root\{[\s\S]*?\}/, '');
   const radii = [...css.matchAll(/border-radius:([^;}!]+)/g)].map(m => m[1].trim()).filter(v => !/^(var\(--r-(pill|field|card)\)( var\(--r-card\) 0 0)?|50%|999px|0|inherit)$/.test(v));
-  const sizes = [...css.matchAll(/font-size:([^;}!]+)/g)].map(m => m[1].trim()).filter(v => !/^var\(--fs-(large|section|body|small)\)$/.test(v));
+  const sizes = [...css.matchAll(/font-size:([^;}!]+)/g)].map(m => m[1].trim()).filter(v => !/^var\(--fs-(large|section|body|small|tab)\)$/.test(v));
   const spacing = [...css.matchAll(/(?<![-\w])(?:margin|padding|gap)(?:-\w+)?:([^;}]+)/g)].flatMap(m => [...m[1].matchAll(/(?<![\w.])(\d+(?:\.\d+)?)px/g)].map(x => +x[1])).filter(n => n !== 0 && n <= 40);
   await boot({ 'lt-routines': PPL });
   const mains = [];
   for (const t of ['log', 'progress', 'history', 'messages']) { await ev(`location.hash='${t}';return 1`); await sleep(400); mains.push(await ev(`return [...document.querySelectorAll('main .btn.main')].filter(b=>b.offsetParent).length`)); }
   return { pass: !radii.length && !sizes.length && !spacing.length && mains.every(n => n <= 1), detail: JSON.stringify({ radii, sizes, spacing: spacing.slice(0, 8), mains }) };
+});
+
+await test('Tab bar', 'Floating pill bar: 68px tall, 14px above the safe area, filled icons with labels, equal widths, 44px+ taps', async () => {
+  await boot();
+  const r = await ev(`const n=document.querySelector('.tabs'),nr=n.getBoundingClientRect(),as=[...n.querySelectorAll('a')];
+    return {h:Math.round(nr.height),w:Math.round(nr.width),gap:Math.round(innerHeight-nr.bottom),
+      labels:as.map(a=>a.querySelector('.tl').textContent).join('|'),aria:as.map(a=>a.getAttribute('aria-label')).join('|'),
+      filled:as.every(a=>a.querySelector('svg').getAttribute('fill')==='currentColor'&&!a.querySelector('svg [stroke]')),
+      widths:[...new Set(as.map(a=>Math.round(a.getBoundingClientRect().width)))],minH:Math.min(...as.map(a=>a.getBoundingClientRect().height)),
+      fs:getComputedStyle(as[0].querySelector('.tl')).fontSize,pad:parseFloat(getComputedStyle(document.querySelector('main.wrap')).paddingBottom)}`);
+  return { pass: r.h === 68 && r.w === 358 && r.gap === 14 && r.labels === 'Workout|Progress|History|Messages' && /^Workout\|Progress\|History\|Messages/.test(r.aria) && r.filled && r.widths.length === 1 && r.widths[0] >= 44 && r.minH >= 44 && r.fs === '12px' && r.pad >= 68 + 14 + 16, detail: JSON.stringify(r) };
+});
+await test('Tab bar', 'Colors: light bar #f2f2f0 with white capsule; dark bar #1c1c1e with black capsule; selected text full, others 85%', async () => {
+  const look = () => ev(`await new Promise(r=>setTimeout(r,300));const n=document.querySelector('.tabs'),p=n.querySelector('.pill'),on=n.querySelector('[aria-current]'),off=n.querySelector('a:not([aria-current])');
+    const pr=p.getBoundingClientRect(),ar=on.getBoundingClientRect(),nr=n.getBoundingClientRect();
+    return {bar:getComputedStyle(n).backgroundColor,cap:getComputedStyle(p).backgroundColor,on:getComputedStyle(on).color,off:getComputedStyle(off).color,
+      inset:Math.round(pr.top-nr.top),capOnTab:Math.abs(pr.left-ar.left)<2&&Math.abs(pr.width-ar.width)<2,wOn:getComputedStyle(on).fontWeight}`);
+  await boot(); await ev(`document.documentElement.dataset.ft='light';return 1`); const L = await look();
+  await ev(`document.documentElement.dataset.ft='dark';return 1`); const D = await look(); await ev(`delete document.documentElement.dataset.ft;return 1`);
+  const ok = (o, cap, on, off) => o.cap === cap && o.on === on && o.off === off && o.inset === 5 && o.capOnTab && o.wOn === '600';
+  return { pass: ok(L, 'rgb(255, 255, 255)', 'rgb(0, 0, 0)', 'rgba(0, 0, 0, 0.85)') && ok(D, 'rgb(0, 0, 0)', 'rgb(255, 255, 255)', 'rgba(255, 255, 255, 0.85)') && /242, 242, 240|0\.949/.test(L.bar) && /28, 28, 30|0\.109/.test(D.bar), detail: JSON.stringify({ L, D }) };
+});
+await test('Tab bar', 'Dragging across the bar stretches the capsule, follows the finger, and switches on release', async () => {
+  await boot({}, { hash: 'log' }); await sleep(300);
+  const pts = await ev(`const as=[...document.querySelectorAll('.tabs a')].map(a=>{const r=a.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]});return as`);
+  const [x0, y] = pts[0], x3 = pts[3][0];
+  await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: x0, y, button: 'left', clickCount: 1 });
+  for (let k = 1; k <= 10; k++) { await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: x0 + (x3 - x0) * k / 10, y, button: 'left', buttons: 1 }); await sleep(30); }
+  const mid = await ev(`const p=document.querySelector('.tabs .pill');return {tr:p.style.transform,drag:document.querySelector('.tabs').classList.contains('drag'),hot:(document.querySelector('.tabs a.hot')||{}).dataset?.tab}`);
+  await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: x3, y, button: 'left', clickCount: 1 }); await sleep(600);
+  const end = await ev(`return {hash:location.hash,cur:document.querySelector('.tabs [aria-current]').dataset.tab}`);
+  return { pass: /scale\(1\.08\)/.test(mid.tr) && mid.drag && mid.hot === 'messages' && end.hash === '#messages' && end.cur === 'messages', detail: JSON.stringify({ mid, end }) };
 });
 await test('Emails', 'No emails or passwords ever reach the console', async () => {
   const bad = consoleLines.filter(l => /@forma\.test|Test-.*-pw|long-enough-pw/.test(l));

@@ -99,7 +99,7 @@ async function test(area, name, fn) {
 await test('Tab bar', 'Four tabs in order, bar sized to fit, Messages selected', async () => {
   const a = await A.ev(`const n=document.querySelector('.tabs'),t=[...n.querySelectorAll('a')].map(x=>x.dataset.tab).join(','),pill=n.querySelector('.pill').getBoundingClientRect(),cur=n.querySelector('[aria-current]').getBoundingClientRect();
     return {t,w:Math.round(n.getBoundingClientRect().width),cur:n.querySelector('[aria-current]').dataset.tab,pillOn:Math.abs(pill.left-cur.left)<3,title:document.getElementById('pageTitle').textContent,compose:!document.getElementById('composeBtn').hidden}`);
-  return { pass: a.t === 'log,progress,history,messages' && a.w === 256 && a.cur === 'messages' && a.pillOn && a.title === 'Messages' && a.compose, detail: JSON.stringify(a) };
+  return { pass: a.t === 'log,progress,history,messages' && a.w === 358 && a.cur === 'messages' && a.pillOn && a.title === 'Messages' && a.compose, detail: JSON.stringify(a) };
 });
 await test('Tab bar', 'New-message button only shows on the Messages tab', async () => {
   await A.go('log'); const off = await A.ev(`return document.getElementById('composeBtn').hidden`); await A.go('messages');

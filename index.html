@@ -33,7 +33,7 @@
   /* One design system. Spacing: 4 8 12 16 24 32 40. Corners: pill, field, card. Text: large, section, body, small. */
   --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--s7:40px;
   --r-pill:999px;--r-field:12px;--r-card:16px;
-  --fs-large:clamp(34px,9.5vw,40px);--fs-section:22px;--fs-body:17px;--fs-small:14px;
+  --fs-large:clamp(34px,9.5vw,40px);--fs-section:22px;--fs-body:17px;--fs-small:14px;--fs-tab:12px;--tab-h:68px;--tab-gap:14px;--tab-bar:light-dark(#f2f2f0,#1c1c1e);--tab-edge:light-dark(rgba(0,0,0,.08),rgba(255,255,255,.1));--tab-off:light-dark(rgba(0,0,0,.85),rgba(255,255,255,.85));--tab-on:light-dark(#000,#fff);--tab-cap:light-dark(#fff,#000);
   --icon:20px;--icon-tab:24px;
   --red:light-dark(#ff3b30,#ff453a);
   --fill:color-mix(in srgb,var(--mute) 16%,transparent)}
@@ -120,7 +120,7 @@ html:has(#page,#welcome) .toast{z-index:130!important}
 /* Session complete */
 html.indone .tabs{display:none}
 /* Workout in progress: tab bar slides away; the slim top bar shows the day and End. */
-html.inwork .tabs{transform:translate(-50%,calc(100% + 24px));pointer-events:none;transition:transform .3s ease-in}
+html.inwork .tabs{transform:translate(-50%,calc(100% + var(--tab-gap) + env(safe-area-inset-bottom) + 24px));pointer-events:none;transition:transform .3s ease-in}
 html.inwork body>header.top{display:none}
 html.inwork .mini{transform:none;pointer-events:auto}
 html.inwork .mini .me{display:none}
@@ -154,24 +154,25 @@ html.inwork main.wrap{padding-top:calc(46px + env(safe-area-inset-top) + var(--s
   transform:translateY(-100%);transition:transform .25s ease;cursor:pointer;pointer-events:none}
 .mini.on{transform:none;pointer-events:auto}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.mini{background:var(--bg)}}
-.tabs{position:fixed;z-index:30;left:50%;bottom:max(6px,calc(env(safe-area-inset-bottom) - 8px));transform:translateX(-50%);width:min(264px,calc(100vw - 96px));height:58px;display:flex;gap:var(--s1);padding:var(--s1);border-radius:999px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
-  background:color-mix(in srgb,var(--bg) 70%,transparent);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);
-  border:1px solid color-mix(in srgb,var(--ink) 9%,transparent);box-shadow:0 10px 30px rgba(0,0,0,.16),0 2px 6px rgba(0,0,0,.08)}
-@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.tabs{background:color-mix(in srgb,var(--bg) 96%,transparent)}}
-.tabs a{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;min-height:0;height:50px;padding:0;border-radius:999px;color:var(--mute);text-decoration:none;font:600 var(--fs-small)/1.1 var(--sys);letter-spacing:.02em;-webkit-tap-highlight-color:transparent;transition:background .2s,color .2s}
+.tabs{position:fixed;z-index:30;left:50%;bottom:calc(env(safe-area-inset-bottom) + var(--tab-gap));transform:translateX(-50%);width:min(400px,calc(100vw - 32px));height:var(--tab-h);box-sizing:border-box;display:flex;gap:0;padding:var(--s1);border-radius:999px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+  background:color-mix(in srgb,var(--tab-bar) 92%,transparent);-webkit-backdrop-filter:blur(12px) saturate(160%);backdrop-filter:blur(12px) saturate(160%);
+  border:1px solid var(--tab-edge);box-shadow:0 8px 24px rgba(0,0,0,.14),0 2px 6px rgba(0,0,0,.06)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.tabs{background:var(--tab-bar)}}
+.tabs a{flex:1 1 0;min-width:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--s1);min-height:44px;height:100%;padding:0;border-radius:999px;color:var(--tab-off);text-decoration:none;font:500 var(--fs-tab)/1.15 var(--sys);letter-spacing:0;-webkit-tap-highlight-color:transparent;transition:color .2s,font-weight .2s}
+.tabs a .tl{display:block;white-space:nowrap}
 .tabs a svg{width:var(--icon-tab);height:var(--icon-tab)}
 .tabs a{position:relative;z-index:1;-webkit-user-drag:none}
-.tabs a[aria-current=page]{color:var(--bg)}
+.tabs a[aria-current=page]{color:var(--tab-on);font-weight:600}
 /* An invisible switch over each tab: since iOS 26.5 iPhone only ticks when a real finger lands on a real switch. */
 .tabs .tsw{position:absolute;inset:0;z-index:2;border-radius:inherit;opacity:0;-webkit-tap-highlight-color:transparent}
 .tabs .tsw input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none}
 .tabs a[aria-current=page] .tsw{display:none}
-.tabs .pill{position:absolute;z-index:0;top:4px;left:0;height:50px;border-radius:999px;background:var(--ink);pointer-events:none;
+.tabs .pill{position:absolute;z-index:0;top:4px;bottom:4px;left:0;border-radius:999px;background:var(--tab-cap);box-shadow:0 2px 8px light-dark(rgba(0,0,0,.12),transparent),0 0 0 .5px light-dark(rgba(0,0,0,.04),transparent);pointer-events:none;
   transition:transform .38s var(--spring),width .38s var(--spring)}
 .tabs.init .pill{transition:none}
 .tabs.drag .pill{transition:transform .08s linear}
-.tabs.drag a[aria-current=page]{color:var(--mute)}
-.tabs.drag a.hot{color:var(--bg)}
+.tabs.drag a[aria-current=page]{color:var(--tab-off);font-weight:500}
+.tabs.drag a.hot{color:var(--tab-on);font-weight:600}
 [data-lp]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;transition:transform .18s ease}
 [data-lp].lp-press{transform:scale(.97)}
 .lpmenu{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.28);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);animation:lpfade .18s ease}
@@ -314,8 +315,8 @@ span.av.big{cursor:default}
 </style>
 <style>
 /* Messages: list, chat screen, new-message and chat-info sheets */
-.tabs{width:min(256px,calc(100vw - 48px));transition:transform .42s var(--spring)}
-.tbadge{position:absolute;top:4px;left:calc(50% + 3px);min-width:17px;height:17px;padding:0 var(--s1);box-sizing:border-box;border-radius:var(--r-pill);background:var(--red);color:#fff;font:700 var(--fs-small)/17px var(--sys);font-style:normal;text-align:center;letter-spacing:0;box-shadow:0 0 0 2px var(--bg);pointer-events:none}
+.tabs{transition:transform .42s var(--spring)}
+.tbadge{position:absolute;top:6px;left:calc(50% + 5px);min-width:17px;height:17px;padding:0 var(--s1);box-sizing:border-box;border-radius:var(--r-pill);background:var(--red);color:#fff;font:700 var(--fs-small)/17px var(--sys);font-style:normal;text-align:center;letter-spacing:0;box-shadow:0 0 0 2px var(--tab-bar);pointer-events:none}
 .tbadge[hidden]{display:none}
 .topbtns{flex:none;display:flex;align-items:center;gap:var(--s1)}
 .cbtn{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -474,8 +475,8 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .set.done .step input,.set.done .step button,.set.done .n{color:var(--mute)}
 .set.done .step input{font-weight:600}
 .prt{margin-top:var(--s1);padding:0 var(--s1);border-radius:var(--r-pill);background:var(--ink);color:var(--bg);font:800 var(--fs-small)/1.2 var(--sys);letter-spacing:.04em}
-main.wrap{padding-bottom:calc(max(var(--s2),env(safe-area-inset-bottom) - var(--s2)) + 90px)!important}
-.toast{bottom:calc(max(6px,env(safe-area-inset-bottom) - 8px) + 68px)!important;z-index:40}
+main.wrap{padding-bottom:calc(env(safe-area-inset-bottom) + var(--tab-gap) + var(--tab-h) + var(--s5))!important}
+.toast{bottom:calc(env(safe-area-inset-bottom) + var(--tab-gap) + var(--tab-h) + var(--s2))!important;z-index:40}
 .sw{position:relative;overflow:hidden;border-radius:var(--r-field)}
 .swdel{position:absolute;top:0;right:0;bottom:0;width:72px;padding:0;border:0;background:none;display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .swdel i{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--red);color:#fff;transform:scale(0);transition:transform .34s var(--spring)}
@@ -691,10 +692,10 @@ h2{margin-top:var(--s7);font:700 var(--fs-section)/1.15 var(--head);letter-spaci
 <datalist id="exOpts"></datalist>
 <nav class="tabs init" aria-label="Sections">
   <span class="pill" aria-hidden="true"></span>
-  <a href="#log" data-tab="log" draggable="false" aria-label="Workout"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg></a>
-  <a href="#progress" data-tab="progress" draggable="false" aria-label="Progress"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg></a>
-  <a href="#history" data-tab="history" draggable="false" aria-label="History"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></a>
-  <a href="#messages" data-tab="messages" draggable="false" aria-label="Messages"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.6c0 4.3-3.8 7.7-8.5 7.7-1.2 0-2.4-.2-3.4-.6L4 20.3l1.3-3.8c-1.1-1.4-1.8-3-1.8-4.9 0-4.3 3.8-7.7 8.5-7.7s8.5 3.4 8.5 7.7z"/></svg><i class="tbadge" id="msgBadge" hidden></i></a>
+  <a href="#log" data-tab="log" draggable="false" aria-label="Workout"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><rect x="4.6" y="4" width="4" height="16" rx="1.8"/><rect x="15.4" y="4" width="4" height="16" rx="1.8"/><rect x="1" y="7.5" width="3.2" height="9" rx="1.4"/><rect x="19.8" y="7.5" width="3.2" height="9" rx="1.4"/><rect x="8" y="10.5" width="8" height="3"/></svg><span class="tl" aria-hidden="true">Workout</span></a>
+  <a href="#progress" data-tab="progress" draggable="false" aria-label="Progress"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><rect x="3" y="13" width="5" height="8" rx="1.6"/><rect x="9.5" y="8" width="5" height="13" rx="1.6"/><rect x="16" y="3" width="5" height="18" rx="1.6"/></svg><span class="tl" aria-hidden="true">Progress</span></a>
+  <a href="#history" data-tab="history" draggable="false" aria-label="History"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20zM11 6.8a1 1 0 0 1 2 0v4.7l3.1 2.1a1 1 0 0 1-1.1 1.7l-3.5-2.4a1 1 0 0 1-.5-.8z"/></svg><span class="tl" aria-hidden="true">History</span></a>
+  <a href="#messages" data-tab="messages" draggable="false" aria-label="Messages"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M21.5 11.6c0 4.6-4.2 8.2-9.5 8.2-1.3 0-2.6-.2-3.7-.6L3.6 21l1.3-4.2C3.7 15.3 2.5 13.5 2.5 11.6 2.5 7 6.7 3.4 12 3.4s9.5 3.6 9.5 8.2z"/></svg><span class="tl" aria-hidden="true">Messages</span><i class="tbadge" id="msgBadge" hidden></i></a>
 </nav>
 
 <div class="toast" id="toast" role="status"></div>
