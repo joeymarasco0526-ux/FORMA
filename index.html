@@ -33,7 +33,7 @@
   /* One design system. Spacing: 4 8 12 16 24 32 40. Corners: pill, field, card. Text: large, section, body, small. */
   --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--s7:40px;
   --r-pill:999px;--r-field:12px;--r-card:16px;
-  --fs-large:clamp(34px,9.5vw,40px);--fs-section:22px;--fs-body:17px;--fs-small:14px;--fs-tab:12px;--tab-h:68px;--tab-gap:14px;--tab-bar:light-dark(#f2f2f0,#1c1c1e);--tab-edge:light-dark(rgba(0,0,0,.08),rgba(255,255,255,.1));--tab-off:light-dark(rgba(0,0,0,.85),rgba(255,255,255,.85));--tab-on:light-dark(#000,#fff);--tab-cap:light-dark(#fff,#000);
+  --fs-large:clamp(34px,9.5vw,40px);--fs-section:22px;--fs-body:17px;--fs-small:14px;--fs-tab:12px;--tab-h:68px;--tab-bottom:max(6px,calc(env(safe-area-inset-bottom) - 14px));--tab-bar:light-dark(#f2f2f0,#1c1c1e);--tab-edge:light-dark(rgba(0,0,0,.08),rgba(255,255,255,.1));--tab-off:light-dark(rgba(0,0,0,.85),rgba(255,255,255,.85));--tab-on:light-dark(#000,#fff);--tab-cap:light-dark(#fff,#000);
   --icon:20px;--icon-tab:24px;
   --red:light-dark(#ff3b30,#ff453a);
   --fill:color-mix(in srgb,var(--mute) 16%,transparent)}
@@ -120,7 +120,7 @@ html:has(#page,#welcome) .toast{z-index:130!important}
 /* Session complete */
 html.indone .tabs{display:none}
 /* Workout in progress: tab bar slides away; the slim top bar shows the day and End. */
-html.inwork .tabs{transform:translate(-50%,calc(100% + var(--tab-gap) + env(safe-area-inset-bottom) + 24px));pointer-events:none;transition:transform .3s ease-in}
+html.inwork .tabs{transform:translate(-50%,calc(100% + var(--tab-bottom) + 24px));pointer-events:none;transition:transform .3s ease-in}
 html.inwork body>header.top{display:none}
 html.inwork .mini{transform:none;pointer-events:auto}
 html.inwork .mini .me{display:none}
@@ -154,7 +154,7 @@ html.inwork main.wrap{padding-top:calc(46px + env(safe-area-inset-top) + var(--s
   transform:translateY(-100%);transition:transform .25s ease;cursor:pointer;pointer-events:none}
 .mini.on{transform:none;pointer-events:auto}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.mini{background:var(--bg)}}
-.tabs{position:fixed;z-index:30;left:50%;bottom:calc(env(safe-area-inset-bottom) + var(--tab-gap));transform:translateX(-50%);width:min(400px,calc(100vw - 32px));height:var(--tab-h);box-sizing:border-box;display:flex;gap:0;padding:var(--s1);border-radius:999px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+.tabs{position:fixed;z-index:30;left:50%;bottom:var(--tab-bottom);transform:translateX(-50%);width:min(400px,calc(100vw - 32px));height:var(--tab-h);box-sizing:border-box;display:flex;gap:0;padding:var(--s1);border-radius:999px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
   background:color-mix(in srgb,var(--tab-bar) 92%,transparent);-webkit-backdrop-filter:blur(12px) saturate(160%);backdrop-filter:blur(12px) saturate(160%);
   border:1px solid var(--tab-edge);box-shadow:0 8px 24px rgba(0,0,0,.14),0 2px 6px rgba(0,0,0,.06)}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.tabs{background:var(--tab-bar)}}
@@ -475,8 +475,8 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .set.done .step input,.set.done .step button,.set.done .n{color:var(--mute)}
 .set.done .step input{font-weight:600}
 .prt{margin-top:var(--s1);padding:0 var(--s1);border-radius:var(--r-pill);background:var(--ink);color:var(--bg);font:800 var(--fs-small)/1.2 var(--sys);letter-spacing:.04em}
-main.wrap{padding-bottom:calc(env(safe-area-inset-bottom) + var(--tab-gap) + var(--tab-h) + var(--s5))!important}
-.toast{bottom:calc(env(safe-area-inset-bottom) + var(--tab-gap) + var(--tab-h) + var(--s2))!important;z-index:40}
+main.wrap{padding-bottom:calc(var(--tab-bottom) + var(--tab-h) + var(--s3))!important}
+.toast{bottom:calc(var(--tab-bottom) + var(--tab-h) + var(--s2))!important;z-index:40}
 .sw{position:relative;overflow:hidden;border-radius:var(--r-field)}
 .swdel{position:absolute;top:0;right:0;bottom:0;width:72px;padding:0;border:0;background:none;display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .swdel i{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--red);color:#fff;transform:scale(0);transition:transform .34s var(--spring)}

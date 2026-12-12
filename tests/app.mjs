@@ -680,7 +680,7 @@ await test('Cleanup', 'One design system: shared spacing, corners and text sizes
   return { pass: !radii.length && !sizes.length && !spacing.length && mains.every(n => n <= 1), detail: JSON.stringify({ radii, sizes, spacing: spacing.slice(0, 8), mains }) };
 });
 
-await test('Tab bar', 'Floating pill bar: 68px tall, 14px above the safe area, filled icons with labels, equal widths, 44px+ taps', async () => {
+await test('Tab bar', 'Floating pill bar: 68px tall, 6px from the bottom on phones without a home indicator, filled icons with labels, equal widths, 44px+ taps', async () => {
   await boot();
   const r = await ev(`const n=document.querySelector('.tabs'),nr=n.getBoundingClientRect(),as=[...n.querySelectorAll('a')];
     return {h:Math.round(nr.height),w:Math.round(nr.width),gap:Math.round(innerHeight-nr.bottom),
@@ -688,7 +688,18 @@ await test('Tab bar', 'Floating pill bar: 68px tall, 14px above the safe area, f
       filled:as.every(a=>a.querySelector('svg').getAttribute('fill')==='currentColor'&&!a.querySelector('svg [stroke]')),
       widths:[...new Set(as.map(a=>Math.round(a.getBoundingClientRect().width)))],minH:Math.min(...as.map(a=>a.getBoundingClientRect().height)),
       fs:getComputedStyle(as[0].querySelector('.tl')).fontSize,pad:parseFloat(getComputedStyle(document.querySelector('main.wrap')).paddingBottom)}`);
-  return { pass: r.h === 68 && r.w === 358 && r.gap === 14 && r.labels === 'Workout|Progress|History|Messages' && /^Workout\|Progress\|History\|Messages/.test(r.aria) && r.filled && r.widths.length === 1 && r.widths[0] >= 44 && r.minH >= 44 && r.fs === '12px' && r.pad >= 68 + 14 + 16, detail: JSON.stringify(r) };
+  return { pass: r.h === 68 && r.w === 358 && r.gap === 6 && r.labels === 'Workout|Progress|History|Messages' && /^Workout\|Progress\|History\|Messages/.test(r.aria) && r.filled && r.widths.length === 1 && r.widths[0] >= 44 && r.minH >= 44 && r.fs === '12px' && r.pad >= 6 + 68 && r.pad <= 6 + 68 + 16, detail: JSON.stringify(r) };
+});
+
+await test('Tab bar', 'iPhone with a home indicator (34px safe area): bar sits 20px up, just above the indicator; pages end just above it', async () => {
+  const set = await send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 47, topMax: 47, bottom: 34, bottomMax: 34, left: 0, leftMax: 0, right: 0, rightMax: 0 } });
+  if (set.error) return { pass: false, detail: 'Chrome could not fake the safe area: ' + set.error.message };
+  await boot({ 'lt-workouts': JSON.stringify(Array.from({ length: 12 }, (_, i) => wk(i + 1))) }, { hash: 'history' }); await sleep(300);
+  const r = await ev(`window.scrollTo(0,1e6);await new Promise(r=>setTimeout(r,200));const n=document.querySelector('.tabs').getBoundingClientRect(),rows=[...document.querySelectorAll('#v-history .hrow')].filter(e=>e.offsetParent),last=rows.at(-1).getBoundingClientRect();
+    return {gap:Math.round(innerHeight-n.bottom),lastToBar:Math.round(n.top-last.bottom),pad:parseFloat(getComputedStyle(document.querySelector('main.wrap')).paddingBottom)}`);
+  await send('Emulation.setSafeAreaInsetsOverride', { insets: {} });
+  // home indicator: 5px line about 8px from the bottom, so its top is ~13px up; bar bottom must clear it
+  return { pass: r.gap === 20 && r.gap > 13 && r.lastToBar >= 0 && r.lastToBar <= 24 && r.pad === 20 + 68 + 12, detail: JSON.stringify(r) };
 });
 await test('Tab bar', 'Colors: light bar #f2f2f0 with white capsule; dark bar #1c1c1e with black capsule; selected text full, others 85%', async () => {
   const look = () => ev(`await new Promise(r=>setTimeout(r,300));const n=document.querySelector('.tabs'),p=n.querySelector('.pill'),on=n.querySelector('[aria-current]'),off=n.querySelector('a:not([aria-current])');
